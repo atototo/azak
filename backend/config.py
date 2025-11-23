@@ -94,7 +94,7 @@ class Settings(BaseSettings):
     PREVIEW_TOKEN: str = ""
 
     model_config = {
-        "env_file": ".env",
+        "env_file": ".env",  # 프로젝트 루트의 .env
         "env_file_encoding": "utf-8",
         "case_sensitive": True,
         "extra": "ignore",
