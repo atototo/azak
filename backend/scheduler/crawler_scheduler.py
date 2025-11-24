@@ -76,7 +76,7 @@ class CrawlerScheduler:
         self.embedding_total_success = 0
         self.embedding_total_fail = 0
 
-        # 자동 알림 통계
+        # AI 시장 분석 자동 생성 통계 (매 10분마다 실행)
         self.notify_total_runs = 0
         self.notify_total_processed = 0
         self.notify_total_success = 0
@@ -109,7 +109,7 @@ class CrawlerScheduler:
         logger.info("=" * 40)
 
         db = SessionLocal()
-        saver = NewsSaver(db)
+        saver = NewsSaver(db, auto_predict=False)  # 뉴스 저장 시 자동 예측 비활성화 (PyTorch Segmentation Fault 방지)
 
         saved_total = 0
         skipped_total = 0
@@ -220,7 +220,7 @@ class CrawlerScheduler:
         logger.info("=" * 40)
 
         db = SessionLocal()
-        saver = NewsSaver(db)
+        saver = NewsSaver(db, auto_predict=False)  # 뉴스 저장 시 자동 예측 비활성화 (PyTorch Segmentation Fault 방지)
 
         saved_total = 0
         skipped_total = 0
@@ -293,7 +293,7 @@ class CrawlerScheduler:
         logger.info("=" * 40)
 
         db = SessionLocal()
-        saver = NewsSaver(db)
+        saver = NewsSaver(db, auto_predict=False)  # 뉴스 저장 시 자동 예측 비활성화 (PyTorch Segmentation Fault 방지)
 
         saved_total = 0
         skipped_total = 0
@@ -441,11 +441,15 @@ class CrawlerScheduler:
 
     def _auto_notify(self) -> None:
         """
-        최근 뉴스에 대해 자동으로 예측을 수행하고 텔레그램 알림을 전송합니다.
-        뉴스 크롤링 직후에 실행됩니다.
+        AI 시장 분석 자동 생성 및 알림
+
+        최근 뉴스에 대해 AI 예측을 수행하여 시장 분석을 생성하고,
+        텔레그램으로 알림을 전송합니다.
+
+        실행 주기: 10분마다 (뉴스 크롤링과 동일)
         """
         logger.info("=" * 40)
-        logger.info(f"🔔 자동 알림 시작 (#{self.notify_total_runs + 1})")
+        logger.info(f"🔔 AI 시장 분석 자동 생성 시작 (#{self.notify_total_runs + 1})")
         logger.info("=" * 40)
 
         db = SessionLocal()
@@ -470,11 +474,11 @@ class CrawlerScheduler:
 
             logger.info("=" * 40)
             logger.info(
-                f"✅ 자동 알림 완료: 처리 {stats['processed']}건, "
+                f"✅ AI 시장 분석 완료: 처리 {stats['processed']}건, "
                 f"성공 {stats['success']}건, 실패 {stats['failed']}건"
             )
             logger.info(
-                f"📊 알림 전체 통계: 실행 {self.notify_total_runs}회, "
+                f"📊 AI 분석 전체 통계: 실행 {self.notify_total_runs}회, "
                 f"처리 {self.notify_total_processed}건, "
                 f"성공 {self.notify_total_success}건, "
                 f"실패 {self.notify_total_failed}건, "
@@ -483,7 +487,7 @@ class CrawlerScheduler:
             logger.info("=" * 40)
 
         except Exception as e:
-            logger.error(f"❌ 자동 알림 중 예상치 못한 에러: {e}")
+            logger.error(f"❌ AI 시장 분석 중 예상치 못한 에러: {e}")
 
         finally:
             db.close()
@@ -884,8 +888,8 @@ class CrawlerScheduler:
 
         self.scheduler = AsyncIOScheduler(timezone="Asia/Seoul")
 
-        # 뉴스 크롤링 작업 등록 (10분 간격)
-        news_trigger = IntervalTrigger(minutes=self.news_interval_minutes)
+        # 뉴스 크롤링 작업 등록 (매시 0, 10, 20, 30, 40, 50분 - AI 분석과 겹치지 않도록 CronTrigger 사용)
+        news_trigger = CronTrigger(minute="0,10,20,30,40,50")
         self.scheduler.add_job(
             func=self._crawl_all_sources,
             trigger=news_trigger,
@@ -894,8 +898,8 @@ class CrawlerScheduler:
             replace_existing=True,
         )
 
-        # 종목별 검색 작업 등록 (10분 간격)
-        stock_news_trigger = IntervalTrigger(minutes=self.news_interval_minutes)
+        # 종목별 검색 작업 등록 (매시 0, 10, 20, 30, 40, 50분 - 뉴스 크롤링과 동시 실행)
+        stock_news_trigger = CronTrigger(minute="0,10,20,30,40,50")
         self.scheduler.add_job(
             func=self._crawl_stock_specific_news,
             trigger=stock_news_trigger,
@@ -936,13 +940,15 @@ class CrawlerScheduler:
             replace_existing=True,
         )
 
-        # 자동 알림 작업 등록 (뉴스 크롤링과 동일한 주기)
-        notify_trigger = IntervalTrigger(minutes=self.news_interval_minutes)
+        # AI 시장 분석 자동 생성 작업 등록 (매시 5, 15, 25, 35, 45, 55분 - 뉴스 크롤링과 5분 간격 분리)
+        # 최근 뉴스에 대해 AI 예측을 수행하여 시장 분석을 자동 생성하고 텔레그램 알림 전송
+        # CronTrigger 사용으로 뉴스 크롤링(0, 10, 20, 30, 40, 50분)과 절대 겹치지 않음 (PyTorch Segmentation Fault 방지)
+        notify_trigger = CronTrigger(minute="5,15,25,35,45,55")
         self.scheduler.add_job(
             func=self._auto_notify,
             trigger=notify_trigger,
             id="auto_notify_job",
-            name="자동 알림",
+            name="AI 시장 분석 자동 생성",
             replace_existing=True,
         )
 
