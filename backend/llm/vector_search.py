@@ -224,8 +224,9 @@ class NewsVectorSearch:
                 logger.warning("FAISS 인덱스 비어있음")
                 return []
 
-            # 임베딩 생성 (동기 함수지만 CPU-bound이므로 그대로 호출)
-            query_embedding = self.embedder.embed_text(news_text)
+            # 임베딩 생성 (PyTorch 사용하므로 Lock으로 보호)
+            async with ModelLoadLock.get_lock():
+                query_embedding = self.embedder.embed_text(news_text)
             query_vector = np.array([query_embedding], dtype=np.float32)
 
             # FAISS 검색
