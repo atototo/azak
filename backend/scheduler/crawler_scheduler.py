@@ -456,7 +456,7 @@ class CrawlerScheduler:
 
         try:
             # 최근 15분 이내 뉴스 처리
-            stats = process_new_news_notifications(db, lookback_minutes=15)
+            stats = asyncio.run(process_new_news_notifications(db, lookback_minutes=15))
 
             # 통계 업데이트
             self.notify_total_runs += 1
