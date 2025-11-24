@@ -439,7 +439,7 @@ class CrawlerScheduler:
         except Exception as e:
             logger.error(f"❌ 뉴스 임베딩 중 예상치 못한 에러: {e}")
 
-    def _auto_notify(self) -> None:
+    async def _auto_notify(self) -> None:
         """
         AI 시장 분석 자동 생성 및 알림
 
@@ -456,7 +456,7 @@ class CrawlerScheduler:
 
         try:
             # 최근 15분 이내 뉴스 처리
-            stats = asyncio.run(process_new_news_notifications(db, lookback_minutes=15))
+            stats = await process_new_news_notifications(db, lookback_minutes=15)
 
             # 통계 업데이트
             self.notify_total_runs += 1
