@@ -8,10 +8,12 @@ FAISS에서 유사한 과거 뉴스를 검색하고, 해당 뉴스의 주가 변
 - 완전 비동기 (async/await)
 - ModelLoadLock으로 PyTorch 동시성 제어
 - 초기화 시 FAISS 인덱스 한 번만 로드
+- CPU 집약 작업은 executor로 분리
 """
 import logging
 import os
 import pickle
+import asyncio
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
 
@@ -224,14 +226,18 @@ class NewsVectorSearch:
                 logger.warning("FAISS 인덱스 비어있음")
                 return []
 
-            # 임베딩 생성 (PyTorch 사용하므로 Lock으로 보호)
-            async with ModelLoadLock.get_lock():
-                query_embedding = self.embedder.embed_text(news_text)
+            # 임베딩 생성 (CPU 집약적 작업이므로 executor에서 실행)
+            loop = asyncio.get_event_loop()
+            query_embedding = await loop.run_in_executor(
+                None, self.embedder.embed_text, news_text
+            )
             query_vector = np.array([query_embedding], dtype=np.float32)
 
             # FAISS 검색
             search_k = top_k * 10 if stock_code else top_k
+            logger.debug(f"FAISS 검색 시작: query_vector shape={query_vector.shape}, k={search_k}")
             distances, indices = self._index.search(query_vector, search_k)
+            logger.debug(f"FAISS 검색 완료: found {len(indices[0])} items")
 
             # 결과 필터링 및 변환
             results = []
