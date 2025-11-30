@@ -122,8 +122,15 @@
 
 ### 🔄 업데이트 이력
 - [업데이트 목록](./updates/README.md)
+- **[FAISS 인덱스 최적화 (2025-11-30)](./updates/2025-11-30-faiss-index-optimization.md)** - IndexFlatL2 → IndexIVFFlat+IP, 검색 복잡도 O(N) → O(√N), 10,140개 벡터 마이그레이션
+- **[스케줄러 서버 분리 아키텍처 (2025-11-29)](./updates/2025-11-29-separate-scheduler-server.md)** - API/스케줄러 분리 설계, 수평 확장 가능, 장애 격리 (계획 중)
+- **[KIS API 동시 연결 과부하 해결 (2025-11-26)](./updates/2025-11-26-kis-api-connection-overload-fix.md)** - 4개 Collector에 Semaphore 추가, 동시 요청 10 → 5개 제한 (#15, #16)
+- **[OpenMP Threading 충돌 해결 (2025-11-24)](./updates/2025-11-24-openmp-threading-fix.md)** - OMP_NUM_THREADS=1 설정, PyTorch/FAISS 멀티프로세싱 Segfault 방지
 - **[Issue #13: predicted_at 필드 추가 (2025-11-24)](./updates/issue-13-predicted-at-field.md)** - 예측 생성 추적 분리, 병렬 처리 (80s → 30s, 2.6x 개선), 762건 데이터 마이그레이션
 - **[AsyncIOScheduler Segfault 해결 (2025-11-24)](./updates/2025-11-24-async-scheduler-segfault-fix.md)** - BackgroundScheduler → AsyncIOScheduler, CronTrigger 분리, 1분봉 비활성화 (19,500 API 호출 절감)
+- **[임베딩 모델 Segfault 수정 (2025-11-23)](./updates/2025-11-23-embedding-model-segfault-fix.md)** - Thread-safe Singleton, Double-checked Locking, Eager Loading 적용 (#7, #8)
+- [Supabase 마이그레이션 계획 (2025-11-23)](./updates/2025-11-23-supabase-migration.md) - Docker PostgreSQL/Redis → Supabase 클라우드, 1분봉 30일 보관 정책 (#6, 계획 중)
+- **[멀티 모델 예측 비동기 처리 (2025-11-22)](./updates/2025-11-22-async-prediction-backend-fix.md)** - asyncio.create_task 백그라운드 처리, 뉴스 저장 200배+ 빨라짐, 30초 타임아웃 (#3, #4)
 - **[FAISS 마이그레이션 (2025-11-22)](./updates/2025-11-22-faiss-migration.md)** - Milvus → FAISS, OpenAI → KoSimCSE, 7,040개 벡터 마이그레이션, 비용 $0.00002/embedding → $0
 - [공개 프리뷰 링크 시스템 (2025-11-21)](./updates/2025-11-21-public-preview-link-system.md) - 블로그/SNS 홍보용 UUID 기반 공개 링크, StockDetailView 공통 컴포넌트 추출 (1369줄 감소)
 - [Reasoning Model Support (2025-11-21)](./updates/2025-11-21-reasoning-model-support.md) - OpenAI reasoning 모델(gpt-5-mini, o1, o3) 지원 추가, model_type enum
@@ -303,12 +310,14 @@ azak/
 
 ---
 
-**📝 문서 버전:** 1.4.0
-**마지막 업데이트:** 2025-11-25
+**📝 문서 버전:** 1.5.0
+**마지막 업데이트:** 2025-11-30
 **주요 변경사항:**
-- FAISS 마이그레이션 (Milvus → FAISS, OpenAI → KoSimCSE)
-- AsyncIOScheduler 안정화 (Segmentation Fault 해결)
-- predicted_at 필드 추가 및 병렬 처리 (2.6x 성능 개선)
-- 1분봉 수집 비활성화 (19,500 API 호출 절감)
+- FAISS 인덱스 최적화 (IndexIVFFlat + Inner Product, 검색 O(N) → O(√N))
+- 스케줄러 서버 분리 아키텍처 설계 (API/스케줄러 분리, 수평 확장)
+- KIS API 동시 연결 과부하 해결 (Semaphore 추가)
+- OpenMP Threading 충돌 해결 (OMP_NUM_THREADS=1)
+- 멀티 모델 예측 비동기 처리 (asyncio.create_task, 200배+ 성능 개선)
+- 임베딩 모델 Segfault 수정 (Thread-safe Singleton)
 
 **생성 도구:** BMad document-project workflow (Deep Scan)

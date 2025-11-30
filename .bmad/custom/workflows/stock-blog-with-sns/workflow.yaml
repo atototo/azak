@@ -29,14 +29,43 @@ blog_post_generator_workflow: '{project-root}/.bmad/custom/workflows/blog-post-g
 stock_code: ''           # 예: "005930"
 stock_name: ''           # 예: "삼성전자"
 
-# SNS 플랫폼 설정
+# 4컷 웹툰 SNS 설정
+comic_settings:
+  character_style: "cute female office worker"  # 기본 캐릭터
+  aspect_ratios:
+    - "1:1"   # 인스타 피드 정사각형
+    - "4:5"   # 피드 최적 노출
+    - "9:16"  # 스토리/릴스
+  image_tool: "Ideogram"  # 한글 텍스트 지원 최적
+
+# SNS 플랫폼별 전략
 sns_platforms:
-  - name: "Twitter/X"
-    char_limit: 280
   - name: "Instagram"
+    type: "4컷 웹툰 + 캡션"
+    image: "4컷 웹툰 (1:1 또는 4:5)"
     char_limit: 2200
+    cta: "프로필 링크로 블로그 유도"
+  - name: "Twitter/X"
+    type: "4컷 웹툰 + 캡션"
+    image: "4컷 웹툰 (1:1)"
+    char_limit: 280
+    cta: "링크 직접 첨부 (블로그 + Buy Me a Coffee)"
   - name: "LinkedIn"
+    type: "시스템 스크린샷 + 포스트"
+    image: "{{stock_code}}-models-comparison.png"
     char_limit: 3000
+    cta: "사이드 프로젝트 스토리 + 코드 공유 언급"
+    target: "개발자/테크 커뮤니티"
+
+# 아작(Azak) 브랜드 정보 (4컷 마지막 컷에 사용)
+azak_brand:
+  name: "아작"
+  name_en: "Azak"
+  tagline: "시장을 아작아작 씹어먹자!"
+  subtitle: "AI 주식 분석 시스템"
+  url: "azak.ngrok.app"
+  logo_description: "cookie-shaped logo with bite marks, yellow/orange outlined style"
+  color_theme: "orange, cream/beige background"
 
 # 이미지 프롬프트 생성 설정
 image_prompts:

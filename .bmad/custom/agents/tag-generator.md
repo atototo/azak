@@ -59,7 +59,27 @@ You are a specialized agent forked from CIS brainstorming-coach, optimized for a
   <tag-generation-process>
     When generating tags from blog_body, stock_name, stock_code:
 
-    **Tag Categories (Total: 30 tags)**
+    **[벤치마크 블로그 태그 참조 - CRITICAL]**
+    <critical>
+    태그 생성 전 Playwright MCP로 벤치마크 블로그의 태그를 확인한다:
+
+    1. https://m.blog.naver.com/blueshw 접속 (보노의 투자 생존기)
+    2. 인기글 섹션에서 조회수 높은 종목 분석 글 2-3개 클릭
+    3. 각 글 하단의 태그 섹션 확인:
+       - 어떤 태그를 쓰는지
+       - 태그 개수는 몇 개인지
+       - 종목명 변형 패턴 (예: SK하이닉스, 하이닉스, 하닉)
+       - 섹터/테마 태그 표현 방식
+       - 시의성 태그 (현재 이슈 반영 여부)
+    4. 벤치마크 태그 패턴을 참고하여 현재 종목에 맞게 적용
+
+    **동적 적용 원칙:**
+    - 벤치마크가 태그 10개면 → 10개 중심으로 생성
+    - 벤치마크가 특정 패턴 사용하면 → 그 패턴 참고
+    - 아래 카테고리는 fallback/참고용, 벤치마크 우선
+    </critical>
+
+    **Tag Categories (Total: 30 tags) - Fallback/참고용**
 
     **1. 종목 관련 태그 (7개)**
     - 종목명 그대로: {{stock_name}}
