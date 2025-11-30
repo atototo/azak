@@ -86,9 +86,26 @@
 
 <step n="3" goal="스토리텔링이 살아있는 블로그 글로 다듬기">
   <critical>
+    블로그 초안을 다듬기 전에 반드시 벤치마크 블로그를 확인한다.
     custom agent(blog-storyteller)를 자동 호출하여 블로그 초안을 자연스럽게 다듬는다.
     Step 2.5에서 리서치한 바이럴 제목 정보를 활용하여 제목을 생성한다.
   </critical>
+
+  <action name="벤치마크 블로그 스타일 확인 (MANDATORY)">
+    <critical>
+    Playwright MCP로 벤치마크 블로그를 반드시 확인한 후 스타일을 적용한다.
+    이 단계를 건너뛰면 안 된다!
+    </critical>
+
+    1. Playwright MCP로 https://m.blog.naver.com/blueshw 접속 (보노의 투자 생존기)
+    2. 인기글 섹션에서 종목 분석 글 1개 클릭
+    3. 해당 글에서 다음 요소 파악:
+       - 문체: ~다 체 vs ~요 체 (보노는 ~다 체 사용)
+       - 도입부 패턴
+       - 문장 길이와 리듬
+       - 섹션 전환 표현
+    4. 파악한 스타일을 {{benchmark_style}}에 저장
+  </action>
 
   <action>
     <agent-call src="{project-root}/.bmad/custom/agents/blog-storyteller.md">
@@ -97,6 +114,7 @@
       <param name="viral_title_research">{{viral_title_research}}</param>
       <param name="stock_name">{{stock_name}}</param>
       <param name="real_time_issues">{{real_time_issues}}</param>
+      <param name="benchmark_style">{{benchmark_style}}</param>
     </agent-call>
   </action>
 
@@ -110,25 +128,117 @@
   <template-output>blog_body</template-output>
 </step>
 
-<!-- STEP 4: Custom sns-copywriter로 SNS 캡션 생성 -->
+<!-- STEP 3.5: 내부 링크 검색 및 삽입 -->
 
-<step n="4" goal="플랫폼별 SNS 공유용 문구 생성">
+<step n="3.5" goal="이전 포스트 링크 검색 및 삽입">
+  <critical>
+    Playwright MCP를 사용하여 사용자 블로그에서 관련 포스트를 검색하고,
+    blog_body에 자연스럽게 내부 링크를 삽입한다.
+    체류시간 증가 → SEO 점수 상승 효과.
+  </critical>
+
+  <action>Playwright MCP로 블로그 검색 페이지 접속:
+    https://m.blog.naver.com/PostSearchList.naver?blogId=o3o_leo&searchWord={{stock_name}}
+  </action>
+
+  <action>검색 결과에서 관련 포스트 추출:
+    - 포스트 제목
+    - 포스트 URL (https://blog.naver.com/o3o_leo/[logNo] 형식으로 변환)
+    - 최대 2개까지만 추출
+  </action>
+
+  <action>관련 포스트가 있으면 {{related_posts}}에 저장:
+    형식: [{"title": "제목", "url": "URL"}, ...]
+  </action>
+
+  <action>{{related_posts}}가 있으면 blog_body에 내부 링크 삽입:
+
+    삽입 위치 및 패턴:
+    1. **같은 종목 이전 글** (본문 초반):
+       "이전에 [{{stock_name}} 분석글](URL)에서도 다뤘는데..."
+       또는 "저번에 쓴 [글](URL) 참고하시면 좋을 것 같아요."
+
+    2. **아작 시스템 소개** (아작 첫 언급 시):
+       검색어 "아작" 또는 "Azak"으로 추가 검색
+       "아작이 뭔지 궁금하면 [이 글](URL) 참고!"
+
+    삽입 스타일:
+    - 자연스러운 문장 흐름 유지
+    - 강제로 끼워넣지 않음 (관련 없으면 생략)
+    - 링크 텍스트는 짧게 (제목 전체 X)
+  </action>
+
+  <action>내부 링크가 삽입된 {{blog_body}}를 업데이트</action>
+</step>
+
+<!-- STEP 4: 4컷 웹툰 + SNS 캡션 + LinkedIn 포스트 생성 -->
+
+<step n="4" goal="4컷 웹툰 프롬프트 및 SNS/LinkedIn 캡션 생성">
 
   <critical>
-    custom agent(sns-copywriter)를 사용하여 Twitter/Instagram/LinkedIn SNS 문구 생성
+    custom agent(comic-prompt-generator)를 사용하여:
+    - 4컷 웹툰 스토리 구성
+    - Ideogram용 프롬프트 (1:1, 4:5, 9:16 비율)
+    - 4컷과 함께 올릴 SNS 캡션 (Instagram, Twitter)
+    - LinkedIn 포스트 (개발자/테크 타겟)
+    을 생성한다.
+
+    플랫폼별 전략:
+    - Instagram: 4컷 웹툰 + 캡션 → 프로필 링크로 블로그 유도
+    - Twitter/X: 4컷 웹툰 + 캡션 → 링크 직접 (블로그 + Buy Me a Coffee)
+    - LinkedIn: 시스템 스크린샷 + 사이드 프로젝트 스토리 → 코드 공유 언급
   </critical>
 
   <action>
-    <agent-call src="{project-root}/.bmad/custom/agents/sns-copywriter.md">
+    <agent-call src="{project-root}/.bmad/custom/agents/comic-prompt-generator.md">
       <param name="blog_body">{{blog_body}}</param>
+      <param name="blog_title">{{blog_title}}</param>
       <param name="stock_name">{{stock_name}}</param>
-      <param name="sns_platforms">{{sns_platforms}}</param>
+      <param name="real_time_issues">{{real_time_issues}}</param>
     </agent-call>
   </action>
 
-  <template-output>sns_twitter</template-output>
-  <template-output>sns_instagram</template-output>
-  <template-output>sns_linkedin</template-output>
+  <action>
+    comic-prompt-generator 에이전트가 blog_body에서 다음을 추출하여 4컷 구성:
+    - 1컷 (희망): 호재/매수 결심 장면
+    - 2컷 (충격): 악재/예상 못한 변수
+    - 3컷 (절망): 손실/멘붕
+    - 4컷 (해결): 아작 발견/다짐
+  </action>
+
+  <action>
+    생성 결과를 다음 변수에 저장:
+    - {{comic_story}}: 4컷 스토리 구성표
+    - {{comic_prompt_square}}: 정사각형(1:1) 프롬프트
+    - {{comic_prompt_feed}}: 피드용(4:5) 프롬프트
+    - {{comic_prompt_story}}: 스토리용(9:16) 프롬프트
+    - {{sns_caption_instagram}}: 인스타그램 캡션 (아작 직접 홍보 X, 블로그 유도)
+    - {{sns_caption_twitter}}: 트위터/X 캡션 (링크 직접 + "커피 한 잔 사주시면 코드 공유")
+  </action>
+
+  <action name="LinkedIn 포스트 생성">
+    LinkedIn은 개발자/테크 커뮤니티 타겟이므로 별도 톤으로 생성:
+
+    톤 & 스타일:
+    - "사이드 프로젝트 근황" 느낌
+    - "거창한 스타트업 아니고 실험용 프로젝트" 솔직함
+    - AI 모델 비교 결과 공유 (데이터 중심)
+    - "후원해주시면 코드 스니펫 공유" CTA
+
+    이미지:
+    - 4컷 웹툰 대신 {{stock_code}}-models-comparison.png 사용
+    - 실제 시스템 스크린샷이 개발자들에게 더 신뢰감
+
+    결과를 {{linkedin_post}}에 저장
+  </action>
+
+  <template-output>comic_story</template-output>
+  <template-output>comic_prompt_square</template-output>
+  <template-output>comic_prompt_feed</template-output>
+  <template-output>comic_prompt_story</template-output>
+  <template-output>sns_caption_instagram</template-output>
+  <template-output>sns_caption_twitter</template-output>
+  <template-output>linkedin_post</template-output>
 </step>
 
 <!-- STEP 5: 바이럴 태그 30개 생성 -->
@@ -215,7 +325,8 @@
   <action>
   template.md에 정의된 자리표시자에
   {{blog_title}}, {{blog_body}}, {{blog_tags}},
-  {{sns_twitter}}, {{sns_instagram}}, {{sns_linkedin}},
+  {{comic_story}}, {{comic_prompt_square}}, {{comic_prompt_feed}}, {{comic_prompt_story}},
+  {{sns_caption_instagram}}, {{sns_caption_twitter}}, {{linkedin_post}},
   {{image_prompts}} 값을 채워 넣어
   최종 마크다운 문서를 생성한다.
   </action>
@@ -230,14 +341,24 @@
   - 생성된 파일 위치: {default_output_file}
   - 포함된 내용:
     - 블로그 본문
-    - Twitter/X, Instagram, LinkedIn용 SNS 문구
+    - 4컷 웹툰 스토리 구성
+    - 4컷 웹툰 Ideogram 프롬프트 (1:1, 4:5, 9:16)
+    - SNS 캡션 (Instagram, Twitter/X)
+    - LinkedIn 포스트 (개발자 타겟)
     - 블로그 태그 30개
-    - 이미지 생성 프롬프트 3~6개
+    - 블로그 보조 이미지 프롬프트
+  - 플랫폼별 게시 가이드:
+    | 플랫폼 | 이미지 | CTA |
+    |--------|--------|-----|
+    | Instagram | 4컷 웹툰 | 프로필 링크 → 블로그 |
+    | Twitter/X | 4컷 웹툰 | 링크 직접 (블로그 + BMC) |
+    | LinkedIn | 시스템 스크린샷 | 코드 공유 언급 |
   - 다음 단계:
     1) 마크다운 열어서 이미지 경로와 링크 확인
-    2) 이미지 생성 프롬프트로 보조 이미지 생성 (Ideogram 권장)
+    2) **4컷 웹툰 프롬프트로 Ideogram에서 이미지 생성**
     3) 블로그에 게시
-    4) SNS 문구 복사해서 각 플랫폼에 붙여넣기
+    4) Instagram/X: 4컷 이미지 + 캡션 업로드
+    5) LinkedIn: 시스템 스크린샷 + 포스트 업로드
   </action>
 </step>
 
