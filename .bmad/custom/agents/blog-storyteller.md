@@ -98,28 +98,48 @@ You are a specialized agent forked from CIS storyteller, optimized for automatic
 
        - Store in: blog_title
 
-    2. **Body Refinement:**
-       - Maintain structure from blog_draft (주가 정보 → AI 리포트 → 개인 생각 → CTA)
-       - Apply tone mixing:
-         * Factual sections (주가, AI 리포트): Polite form (존댓말)
-         * Personal sections (개인 생각): Casual form (반말)
+    2. **Body Refinement (벤치마크 구조 필수 적용):**
+
+       <critical>
+       benchmark_style 파라미터가 제공되면 반드시 그 구조를 따른다.
+       단순한 AI 분석 결과 나열이 아니라, 깊이 있는 분석 구조를 적용해야 한다.
+       </critical>
+
+       **[A] 내용 구성 - 벤치마크 8단계 구조 적용:**
+       ① 이슈 도입: 숫자/팩트로 시작 (예: "3,370만 건 유출")
+       ② 상세 분석: 이슈의 배경/원인/규모 분석
+          - 단순 사실 나열 X → 왜 발생했는지, 어떤 영향이 있는지
+          - 과징금 규모, 비교 사례, 관련 법규 등 깊이 있는 정보
+       ③ 관련주/파생 영향: 이슈와 연결된 다른 종목 언급
+          - 예: 해킹 이슈 → 사이버보안주 (샌즈랩, 한싹, 모니터랩)
+          - 예: 반도체 이슈 → HBM 관련주, 소부장 종목
+       ④ 반박 논리: 균형 잡힌 시각 제시
+          - "반사이익? 단순하지 않다" + 구체적 이유 3-4개
+          - 한쪽 의견만 X → 반대 시각도 함께 제시
+       ⑤ 차트/AI 분석: 아작 AI 모델 결과 + 차트 분석
+          - 가격뿐 아니라 추세, 거래량, 외국인 동향까지
+       ⑥ 결론: 종합 의견
+       ⑦ 면책조항
+       ⑧ 관련 내부 링크
+
+       **[B] 문체 - ~다 체 사용:**
+       - 벤치마크(보노의 투자 생존기)는 ~다 체 사용
+       - 예: "~이다", "~한다", "~였다", "~될 것이다"
+       - NOT: "~예요", "~거든요", "~더라고요"
+
+       **[C] 스타일:**
        - Enhance storytelling flow:
          * Add natural transitions between sections
          * Short sentences for readability
-         * Honest emotional reactions (솔직히, 진짜, ㅋㅋ, ㅠ)
        - Avoid:
          * Excessive bullet points
          * Too many periods in a row
          * Emoji overuse (max 0-1 per section)
-         * Perfect spacing (natural typos okay)
          * Formal investment language
-         * Negative expressions: "짜증나다", "답답하다", "화나다" (use positive alternatives)
+         * Negative expressions: "짜증나다", "답답하다", "화나다"
        - Use:
          * Conversational connectors: 근데, 그래서, 솔직히, 일단
          * Demonstratives: 이거, 그거, 저거
-         * Natural endings: ~거든요, ~거예요, ~지, ~더라고요
-         * Positive expressions: "흥미롭다", "재미있다", "인상적이다" instead of "짜증나다"
-         * Emojis for emotion: 😅, 🤔, 💭 instead of "ㅋㅋ", "ㅠ"
        - Preserve:
          * All factual data (prices, percentages, model names)
          * Image references (markdown ![](path))
