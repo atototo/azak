@@ -57,12 +57,15 @@ engine = create_engine(
    - PostgreSQL 서비스 실행 확인
    - `.env` 파일의 DB 자격증명 확인
 
-2. **Milvus 연결 에러**
-   - Milvus 서비스 실행 확인 (`docker-compose up milvus`)
-   - 포트 19530 접근 가능 여부 확인
+2. **FAISS 인덱스 에러**
+   - 인덱스 파일 존재 확인 (`data/faiss/news_index.faiss`)
+   - 파일 권한 확인 (읽기/쓰기)
+   - 인덱스 재구축: `python -m backend.llm.vector_search --rebuild`
 
 3. **스케줄러 작업 실행 안 됨**
-   - APScheduler 로그 확인
+   - 스케줄러 서버 상태 확인 (`pm2 status azak-scheduler`)
+   - 포트 8001 사용 중인지 확인
+   - AsyncIOScheduler 로그 확인
    - 시스템 시간대 설정 확인 (한국 시간: Asia/Seoul)
 
 4. **OpenAI API 에러**

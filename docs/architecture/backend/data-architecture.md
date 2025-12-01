@@ -25,9 +25,14 @@
 
 - `backend/llm/vector_search.py`를 통해 FAISS 인덱스 관리
 - 뉴스 기사 임베딩 저장 및 유사도 검색
-- **저장 위치**: `data/faiss_index/` (로컬 파일)
-- **임베딩 모델**: KoSimCSE (BM-K/KoSimCSE-roberta) - 한국어 특화
-- **마이그레이션 완료**: 2025-11-22, Milvus → FAISS (7,040개 벡터)
+- **저장 위치**: `data/faiss/` (로컬 파일)
+- **인덱스 타입**: IndexIVFFlat + Inner Product (2025-11-30 최적화)
+- **검색 복잡도**: O(√N) (100개 클러스터, nprobe=10)
+- **벡터 수**: 10,140개 (768차원)
+- **임베딩 모델**: KoSimCSE (BM-K/KoSimCSE-roberta) - 한국어 특화, $0 비용
+- **마이그레이션 이력**:
+  - 2025-11-22: Milvus → FAISS (7,040개 벡터)
+  - 2025-11-30: IndexFlatL2 → IndexIVFFlat+IP (10,140개 벡터)
 
 ## 캐싱 (Redis)
 

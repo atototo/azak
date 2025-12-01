@@ -18,20 +18,24 @@ graph TB
         ReactQuery[React Query<br/>데이터 캐싱]
     end
 
-    subgraph "Backend (FastAPI - Port 8000)"
-        APIRouter[API Router<br/>13개 엔드포인트]
+    subgraph "Backend API (FastAPI - Port 8000)"
+        APIRouter[API Router<br/>13개 라우터]
         AuthModule[Auth Module<br/>JWT 검증]
         Services[Services<br/>비즈니스 로직]
-        Scheduler[APScheduler<br/>백그라운드 작업]
-        Crawlers[Crawlers<br/>데이터 수집]
         LLM[LLM Module<br/>AI 예측]
         Notifications[Notifications<br/>텔레그램 알림]
+    end
+
+    subgraph "Backend Scheduler (FastAPI - Port 8001)"
+        Scheduler[AsyncIOScheduler<br/>백그라운드 작업]
+        Crawlers[Crawlers<br/>데이터 수집]
+        InternalAPI[Internal API<br/>리포트/임베딩/예측]
     end
 
     subgraph "Data Layer"
         Postgres[(PostgreSQL<br/>주 데이터베이스)]
         Redis[(Redis<br/>캐시/큐)]
-        Milvus[(Milvus<br/>벡터 DB)]
+        FAISS[(FAISS<br/>벡터 검색<br/>로컬 파일)]
     end
 
     subgraph "External APIs"
@@ -50,11 +54,12 @@ graph TB
     APIRouter --> Services
     Services --> Postgres
     Services --> Redis
-    Services --> Milvus
+    Services --> FAISS
     Services --> LLM
 
     Scheduler --> Crawlers
-    Scheduler --> Services
+    Scheduler --> InternalAPI
+    InternalAPI --> Services
     Crawlers --> NewsAPI
     Crawlers --> KIS
     Crawlers --> Postgres
@@ -67,18 +72,20 @@ graph TB
     style APIRouter fill:#50C878
     style Postgres fill:#336791
     style Redis fill:#DC382D
-    style Milvus fill:#00ADD8
+    style FAISS fill:#00ADD8
 ```
 
 ## 서비스 간 통합 매트릭스
 
 | From | To | 프로토콜 | 인증 방식 | 주요 데이터 |
 |------|-----|----------|-----------|-------------|
-| Frontend | Backend | REST/HTTP | JWT (Authorization 헤더) | 종목, 예측, 뉴스, 사용자 |
+| Frontend | Backend API | REST/HTTP | JWT (Authorization 헤더) | 종목, 예측, 뉴스, 사용자 |
+| Backend API | Scheduler | REST/HTTP (Internal) | 없음 (내부 통신) | 리포트 생성, 임베딩, 예측 |
 | Backend | PostgreSQL | TCP (SQLAlchemy ORM) | 사용자명/비밀번호 | 모든 관계형 데이터 |
 | Backend | Redis | TCP (redis-py) | 비밀번호 (선택) | 캐시, 작업 큐 |
-| Backend | Milvus | gRPC | 없음 | 뉴스 임베딩 벡터 |
-| Backend | OpenAI | HTTPS | API Key | 예측 요청/응답, 임베딩 |
+| Backend | FAISS | 로컬 파일 I/O | 없음 | 뉴스 임베딩 벡터 (IndexIVFFlat) |
+| Backend | OpenAI/OpenRouter | HTTPS | API Key | 예측 요청/응답 |
+| Backend | KoSimCSE | 로컬 모델 | 없음 | 뉴스 임베딩 생성 |
 | Backend | KIS API | HTTPS | APP Key/Secret | 주가, 재무 데이터 |
 | Backend | Telegram | HTTPS | Bot Token | 알림 메시지 |
 | Crawlers | 뉴스 사이트 | HTTPS | 없음 | HTML (파싱) |
@@ -104,6 +111,9 @@ Frontend에서 Backend로 요청하는 주요 API:
 | `/api/ab-test/config` | GET/POST | A/B 테스트 설정 | `/ab-config` |
 | `/api/evaluations` | GET | 모델 평가 | `/admin/evaluations` |
 | `/api/users` | GET/POST/PUT | 사용자 관리 | `/admin/users` |
+| `/api/statistics/*` | GET | 통계 조회 | `/admin/dashboard` |
+| `/api/public-preview/{id}` | GET | 공개 프리뷰 | `/public/[linkId]` |
+| `/api/admin/preview-links` | POST/GET/DELETE | 홍보 링크 관리 | `/admin/stocks` |
 
 ### 인증 흐름
 
@@ -240,57 +250,47 @@ redis_client.setex(
 cached = redis_client.get(f"prediction:{stock_code}")
 ```
 
-### Milvus 통합
+### FAISS 통합 (벡터 검색)
 
-**연결 방식**: `pymilvus` 라이브러리 (gRPC)
+**연결 방식**: 로컬 파일 기반 (`data/faiss/`)
 
 **사용 목적**: 뉴스 기사 임베딩 저장 및 유사도 검색
 
-**초기화** (`backend/db/milvus_client.py`):
+**인덱스 구조** (`backend/llm/vector_search.py`):
+- **인덱스 타입**: IndexIVFFlat + Inner Product
+- **검색 복잡도**: O(√N) (100개 클러스터, nprobe=10)
+- **벡터 수**: 10,140개 (768차원)
+- **마이그레이션**: Milvus → FAISS (2025-11-22), IndexFlatL2 → IndexIVFFlat+IP (2025-11-30)
+
+**임베딩 생성** (`backend/llm/embedder.py`):
 ```python
-from pymilvus import connections, Collection
+# KoSimCSE 로컬 모델 (한국어 특화, $0 비용)
+from sentence_transformers import SentenceTransformer
 
-connections.connect(
-    alias="default",
-    host=settings.MILVUS_HOST,
-    port=settings.MILVUS_PORT,
-)
-
-collection = Collection("news_embeddings")
-```
-
-**벡터 삽입**:
-```python
-# 임베딩 생성
-embedding = openai.Embedding.create(
-    input=news_text,
-    model="text-embedding-3-small",
-)
-
-# Milvus에 저장
-collection.insert([
-    [news_id],
-    [embedding["data"][0]["embedding"]],
-])
+model = SentenceTransformer("BM-K/KoSimCSE-roberta")
+embedding = model.encode(news_text)  # 768차원 벡터
 ```
 
 **유사도 검색**:
 ```python
-results = collection.search(
-    data=[query_embedding],
-    anns_field="embedding",
-    param={"metric_type": "L2", "params": {"nprobe": 10}},
-    limit=10,
-)
+import faiss
+
+# 인덱스 로드
+index = faiss.read_index("data/faiss/news_index.faiss")
+
+# 검색 (Inner Product, nprobe=10)
+index.nprobe = 10
+distances, indices = index.search(query_embedding, k=10)
 ```
 
 ## 외부 API 통합
 
-### OpenAI API
+### OpenAI / OpenRouter API
 
 **사용 목적**:
-1. **GPT-4o**: 주식 예측 생성
-2. **text-embedding-3-small**: 뉴스 임베딩
+1. **GPT-4o** (OpenAI): 주식 예측 생성
+2. **DeepSeek** (OpenRouter): A/B 테스트 모델
+3. ~~text-embedding-3-small~~: → **KoSimCSE 로컬 모델로 대체** (2025-11-22)
 
 **통합** (`backend/llm/multi_model_predictor.py`):
 ```python
@@ -310,39 +310,101 @@ response = openai.ChatCompletion.create(
 
 ### KIS API (한국투자증권)
 
-**사용 목적**: 실시간 시장 데이터 (주가, 호가, 재무)
+**사용 목적**: 실시간 시장 데이터 (주가, 호가, 재무, 수급)
 
-**인증** (`backend/crawlers/kis_client.py`):
-```python
-import requests
+**아키텍처** (`backend/crawlers/kis_client.py`):
 
-# 토큰 발급
-response = requests.post(
-    "https://openapi.koreainvestment.com:9443/oauth2/tokenP",
-    json={
-        "grant_type": "client_credentials",
-        "appkey": settings.KIS_APP_KEY,
-        "appsecret": settings.KIS_APP_SECRET,
-    },
-)
-access_token = response.json()["access_token"]
+```
+KISClient (싱글톤)
+├── RateLimiter (Sliding Window 알고리즘)
+│   ├── 실전투자: 초당 20건
+│   └── 모의투자: 초당 5건
+├── TokenManager (OAuth 2.0 + Circuit Breaker)
+│   ├── PostgreSQL 기반 토큰 저장 (kis_tokens 테이블)
+│   ├── 자동 갱신 (만료 5분 전)
+│   └── Circuit Breaker (Rate Limit 3회 연속 실패 → 5분 차단)
+└── HTTP Client (httpx.AsyncClient, 연결 풀)
 ```
 
-**API 호출**:
+**Rate Limiter (Sliding Window)**:
 ```python
-# 현재가 조회
-headers = {
-    "Authorization": f"Bearer {access_token}",
-    "appkey": settings.KIS_APP_KEY,
-    "appsecret": settings.KIS_APP_SECRET,
-}
+class RateLimiter:
+    """싱글톤 패턴, Sliding Window 알고리즘"""
+    def __init__(self, max_requests: int = 20, window_seconds: float = 1.0):
+        # 시간 창 내 최대 요청 수 제한
 
-response = requests.get(
-    "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/quotations/inquire-price",
-    headers=headers,
-    params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": stock_code},
-)
+    async def acquire(self, priority: str = "normal"):
+        # priority: "high" (사용자 요청), "normal", "low" (배치 작업)
+        # 제한 초과 시 자동 대기
 ```
+
+**Token Manager (Circuit Breaker 패턴)**:
+```python
+class TokenManager:
+    MAX_RATE_LIMIT_RETRIES = 3      # Rate Limit 에러 최대 재시도
+    CIRCUIT_BREAKER_DURATION = 300   # Circuit Breaker 지속 시간 (5분)
+
+    # Rate Limit 에러 (EGW00133) 발생 시:
+    # 1. 에러 카운터 증가
+    # 2. 3회 연속 실패 → Circuit Breaker 활성화
+    # 3. 텔레그램 알림 발송
+    # 4. 5분 후 자동 복구
+```
+
+**지원 API 목록**:
+
+| 메서드 | TR_ID | 설명 | 비고 |
+|--------|-------|------|------|
+| `get_daily_prices()` | FHKST03010100 | 일봉 데이터 | 모의/실전 공통 |
+| `get_current_price()` | FHKST01010100 | 현재가 (기본) | 모의/실전 공통 |
+| `get_current_price_detailed()` | FHKST01010100 | 현재가 (PER/PBR/EPS/시가총액) | 모의/실전 공통 |
+| `get_minute_prices()` | FHKST03010200 | 1분봉 (당일) | 모의/실전 공통 |
+| `get_daily_minute_prices()` | FHKST03010230 | 1분봉 (과거 일자) | **실전 전용** |
+| `get_orderbook()` | FHKST01010200 | 호가 (10단계) | 모의/실전 공통 |
+| `get_investor_trading()` | FHKST01010900 | 투자자별 매매동향 | 모의/실전 공통 |
+| `get_stock_info()` | FHKST01010300 | 종목 기본정보 | 모의/실전 공통 |
+| `get_sector_index()` | FHPUP02100000 | 업종 현재지수 | **실전 전용** |
+| `get_index_daily_price()` | FHPUP02120000 | 업종 일자별 지수 | **실전 전용** |
+| `get_overtime_price()` | FHPST02300000 | 시간외 현재가 | **실전 전용** |
+| `get_overtime_daily_prices()` | FHPST02320000 | 시간외 일자별 | 모의/실전 공통 |
+| `get_top_movers()` | FHPST01700000 | 등락률 순위 | **실전 전용** |
+| `get_financial_ratios()` | FHKST66430300 | 재무비율 (ROE/EPS/BPS) | 모의/실전 공통 |
+| `get_product_info()` | CTPF1604R | 상품정보 (업종/위험등급) | 모의/실전 공통 |
+
+**API 호출 예시**:
+```python
+from backend.crawlers.kis_client import get_kis_client
+
+async def get_stock_data(stock_code: str):
+    client = await get_kis_client()  # 싱글톤
+
+    # 현재가 조회 (priority로 우선순위 제어)
+    price = await client.get_current_price_detailed(
+        stock_code,
+        priority="high"  # 사용자 요청은 높은 우선순위
+    )
+
+    # 재무비율 조회
+    ratios = await client.get_financial_ratios(
+        stock_code,
+        div_cls_code="0"  # 0: 연간, 1: 분기
+    )
+```
+
+**데이터 저장** (`backend/services/kis_data_service.py`):
+```python
+# 상품정보 저장 (UPSERT)
+save_product_info(db, stock_code, api_data)
+
+# 재무비율 저장 (중복 방지)
+save_financial_ratios(db, stock_code, api_data)
+```
+
+**에러 처리 전략**:
+1. **Exponential Backoff**: 실패 시 2^n초 대기 후 재시도 (최대 3회)
+2. **Rate Limit 429**: 자동 대기 후 재시도
+3. **Circuit Breaker**: Rate Limit 3회 연속 → 5분 차단 + 텔레그램 알림
+4. **Token 갱신**: 만료 5분 전 자동 갱신, 실패 시 재발급
 
 ### 뉴스 크롤링
 
@@ -386,12 +448,11 @@ bot.send_message(
 
 ```mermaid
 sequenceDiagram
-    participant Scheduler as APScheduler
+    participant Scheduler as 스케줄러 서버<br/>(포트 8001)
     participant Crawler as 뉴스 크롤러
     participant DB as PostgreSQL
-    participant Embedder as 임베딩 생성기
-    participant OpenAI as OpenAI API
-    participant Milvus as Milvus
+    participant Embedder as KoSimCSE<br/>(로컬 모델)
+    participant FAISS as FAISS<br/>(로컬 파일)
 
     Note over Scheduler: 10분마다 실행
 
@@ -399,16 +460,15 @@ sequenceDiagram
     Crawler->>Crawler: 네이버/한경/매경 크롤링
     Crawler->>DB: 뉴스 저장 (news 테이블)
 
-    Note over Scheduler: 16:00 임베딩 생성
+    Note over Scheduler: 16:05 임베딩 생성
 
     Scheduler->>Embedder: 신규 뉴스 임베딩
     Embedder->>DB: has_embedding=False 뉴스 조회
     DB-->>Embedder: 뉴스 리스트
 
     loop 각 뉴스
-        Embedder->>OpenAI: 임베딩 생성 요청
-        OpenAI-->>Embedder: 임베딩 벡터
-        Embedder->>Milvus: 벡터 저장
+        Embedder->>Embedder: KoSimCSE 임베딩 생성<br/>($0 비용, 768차원)
+        Embedder->>FAISS: 벡터 저장 (IVFFlat)
         Embedder->>DB: has_embedding=True 업데이트
     end
 ```
@@ -419,11 +479,11 @@ sequenceDiagram
 sequenceDiagram
     participant User as 사용자
     participant Frontend as Frontend
-    participant API as Backend API
+    participant API as Backend API<br/>(포트 8000)
     participant Cache as Redis
     participant DB as PostgreSQL
-    participant Milvus as Milvus
-    participant OpenAI as OpenAI API
+    participant FAISS as FAISS<br/>(IVFFlat)
+    participant LLM as 멀티 LLM<br/>(GPT-4o/DeepSeek)
     participant TG as Telegram
 
     User->>Frontend: 예측 생성 요청
@@ -435,11 +495,11 @@ sequenceDiagram
     else 캐시 없음
         API->>DB: 종목 정보 조회
         API->>DB: 최근 뉴스 조회
-        API->>Milvus: 유사 뉴스 검색
+        API->>FAISS: 유사 뉴스 검색 (O(√N))
         API->>DB: 과거 주가 조회
 
-        API->>OpenAI: AI 분석 요청
-        OpenAI-->>API: 예측 결과
+        API->>LLM: A/B 모델로 분석 요청
+        LLM-->>API: 두 모델 예측 결과
 
         API->>DB: 예측 저장
         API->>Cache: 캐시 저장 (15분)
@@ -453,17 +513,15 @@ sequenceDiagram
     end
 ```
 
-### 스케줄러 작업 플로우
+### 스케줄러 작업 플로우 (분리된 서버)
 
 ```mermaid
 flowchart LR
-    A[APScheduler 시작] --> B{장 시간 체크}
-    B -->|장 시간| C[1분봉 수집<br/>1분마다]
+    A[스케줄러 서버<br/>포트 8001] --> B{장 시간 체크}
     B -->|장 시간| D[시장 데이터<br/>5분마다]
     B -->|항상| E[뉴스 크롤링<br/>10분마다]
 
-    C --> F[PostgreSQL 저장]
-    D --> F
+    D --> F[PostgreSQL 저장]
     E --> F
 
     F --> G{15:40 장 마감?}
@@ -473,10 +531,10 @@ flowchart LR
     H --> F
     I --> F
 
-    F --> J{16:00?}
-    J -->|예| K[임베딩 생성]
+    F --> J{16:05?}
+    J -->|예| K[KoSimCSE 임베딩]
 
-    K --> L[Milvus 저장]
+    K --> L[FAISS 저장<br/>IVFFlat+IP]
 
     L --> M{16:30?}
     M -->|예| N[모델 평가]
@@ -487,6 +545,8 @@ flowchart LR
     style F fill:#336791
     style L fill:#00ADD8
 ```
+
+**참고**: 1분봉 수집은 API 호출량 절감을 위해 비활성화됨 (2025-11-24)
 
 ## 에러 핸들링
 
@@ -594,7 +654,7 @@ async def health_check():
         "services": {
             "postgres": check_postgres(),
             "redis": check_redis(),
-            "milvus": check_milvus(),
+            "faiss": check_faiss_index(),  # 로컬 파일 존재 확인
         },
     }
 ```
@@ -603,10 +663,11 @@ async def health_check():
 
 | 항목 | 엔드포인트/명령어 | 설명 |
 |------|-------------------|------|
-| Backend API | `GET /health` | 서비스 상태 |
+| Backend API | `GET /health` (포트 8000) | API 서비스 상태 |
+| Scheduler | `GET /health` (포트 8001) | 스케줄러 상태 |
 | PostgreSQL | `docker exec azak-postgres pg_isready` | DB 연결 |
 | Redis | `docker exec azak-redis redis-cli ping` | Redis 연결 |
-| Milvus | `curl http://localhost:9091/healthz` | Milvus 상태 |
+| FAISS | 파일 존재 확인 (`data/faiss/`) | 벡터 인덱스 상태 |
 | Docker | `docker stats` | 컨테이너 리소스 |
 
 ## 보안 고려사항
@@ -647,6 +708,12 @@ async def predict(request: Request):
 
 ---
 
-**📝 문서 버전:** 2.0.0
-**마지막 업데이트:** 2025-11-20
-**변경사항**: 실제 구현 검증 및 한글 상세 문서 작성, 다이어그램 추가
+**📝 문서 버전:** 3.1.0
+**마지막 업데이트:** 2025-12-01
+**변경사항**:
+- v3.1.0: KIS API 통합 문서 대폭 강화 (RateLimiter, TokenManager, Circuit Breaker, 15개 API 메서드)
+- v3.0.0: Milvus → FAISS (IndexIVFFlat+IP) 마이그레이션 반영
+- API/스케줄러 서버 분리 (포트 8000/8001)
+- KoSimCSE 로컬 임베딩 모델 반영
+- OpenRouter/DeepSeek A/B 테스트 모델 추가
+- 통계 API, 공개 프리뷰 링크 API 추가

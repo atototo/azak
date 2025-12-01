@@ -1,19 +1,26 @@
 ---
 title: "Azak Architecture Overview"
 created: 2025-11-11
-updated: 2025-11-20
+updated: 2025-12-01
 author: young
-version: 1.3.0
+version: 1.6.0
 status: active
 environment: local-macos
-revision: "실제 구현 기반 전면 업데이트 - 17개 DB 모델, 42개 API 엔드포인트, 17개 프론트엔드 라우트, 14개 크롤러, 123개 스크립트 반영"
+revision: "v1.6.0 - 61개 API 엔드포인트 (13개 라우터), 적응형 프롬프트, 동적 멀티 LLM, FAISS IVFFlat, 스케줄러 분리, Freemium 모델"
 ---
 
 # 아키텍처 (Architecture)
 
 ## 개요 (Executive Summary)
 
-Azak은 맥북에서 PM2로 관리되는 로컬 개발/운영 환경입니다: Docker Compose가 Postgres, Redis, Milvus(etcd + MinIO 포함)를 오케스트레이션하며, PM2가 FastAPI와 Next.js 애플리케이션을 데몬 프로세스로 관리합니다. ngrok을 통해 외부 접근이 가능하며, 24/7 가동 시간, 자동 재시작, 간편한 로그 관리를 제공합니다. 이 아키텍처는 빠른 개발 반복, 쉬운 디버깅, 스크립트 기반 설정을 강조합니다.
+Azak은 맥북에서 PM2로 관리되는 로컬 개발/운영 환경입니다: Docker Compose가 Postgres와 Redis를 오케스트레이션하며, PM2가 FastAPI API 서버, FastAPI 스케줄러, Next.js 애플리케이션을 데몬 프로세스로 관리합니다. FAISS 벡터 검색은 파일 기반으로 동작하며, ngrok을 통해 외부 접근이 가능합니다.
+
+**핵심 기술적 특징:**
+- **적응형 프롬프트 시스템**: 데이터 유무에 따라 동적으로 LLM 프롬프트 생성
+- **멀티 LLM 병렬 처리**: GPT-4o + DeepSeek-V3 동시 예측 (ThreadPoolExecutor)
+- **FAISS IVFFlat + Inner Product**: O(√N) 검색 복잡도, 10,140개 벡터
+- **스케줄러 분리 아키텍처**: API 서버와 스케줄러 완전 분리로 안정성 확보
+- **퍼블릭 프리뷰**: 비로그인 사용자 하루 3건 무료 조회
 
 ## 프로젝트 초기화 (Project Initialization)
 
@@ -29,7 +36,7 @@ cd infrastructure && docker-compose up -d
 pm2 start ecosystem.config.js
 ```
 
-이는 핵심 인프라 서비스(Postgres/Redis/Milvus)를 Docker Compose로 구축하고, PM2가 FastAPI 백엔드, Next.js 프론트엔드, ngrok 터널을 데몬 프로세스로 관리합니다. 자세한 내용은 [PM2 프로세스 관리 가이드](../../PM2.md)를 참조하세요.
+이는 핵심 인프라 서비스(Postgres/Redis)를 Docker Compose로 구축하고, PM2가 FastAPI API 서버, 스케줄러, Next.js 프론트엔드, ngrok 터널을 데몬 프로세스로 관리합니다. 자세한 내용은 [PM2 프로세스 관리 가이드](../../PM2.md)를 참조하세요.
 
 ## 의사결정 요약 (Decision Summary)
 
@@ -39,7 +46,7 @@ pm2 start ecosystem.config.js
 | 프로세스 관리 (Process Management) | PM2 데몬 + ngrok 터널 | PM2 5.x | 전체 | 24/7 가동, 자동 재시작, 로그 관리, 외부 접근 |
 | 백엔드 런타임 (Backend Runtime) | FastAPI + Uvicorn + Celery + APScheduler | Python 3.11 / FastAPI 0.104 | 데이터 수집, 예측, 알림 | 기존 코드베이스와 일치, 비동기 친화적 |
 | 프론트엔드 (Frontend) | Next.js 15 App Router, React 19, React Query | 15.1.4 / 19.0.0 | 대시보드/모델 비교 | SSR/CSR 혼합 및 캐싱 가능 |
-| 데이터 레이어 (Data Layer) | Postgres 13, Redis 7, FAISS (로컬 파일) | 13.12 / 7.0 / latest | 저장소, 임베딩, 캐싱 | FAISS 마이그레이션 완료 (2025-11-22) |
+| 데이터 레이어 (Data Layer) | Postgres 13, Redis 7, FAISS IVFFlat+IP (로컬 파일) | 13.12 / 7.0 / latest | 저장소, 임베딩, 캐싱 | FAISS IVFFlat 최적화 (2025-11-30), 10,140개 벡터 |
 | 알림 (Notifications) | `python-telegram-bot`을 통한 Telegram 봇 | v20.7 | 알림 에픽 | 투자자에게 이미 검증됨, 새 채널 불필요 |
 | 보안 (Security) | JWT 인증 + HTTPS (ngrok), `.env` 시크릿 관리 | n/a | 전체 | 간단한 인증, 로컬 시크릿 관리 |
 | 관측성 (Observability) | PM2 모니터링 + `/health` 엔드포인트 | n/a | 운영 | 실시간 프로세스 모니터링, 로그 파일 관리 |
@@ -49,9 +56,9 @@ pm2 start ecosystem.config.js
 ```
 azak/
 ├── backend/                      # FastAPI 애플리케이션, 서비스, 스케줄러, 크롤러
-│   ├── api/                      # 10개 도메인 라우터 (auth, stocks, prediction, news, evaluations, ab_test, models, dashboard, users, health)
+│   ├── api/                      # 13개 도메인 라우터 (auth, stocks, prediction, news, evaluations, ab_test, models, dashboard, users, health, statistics, preview_links, stock_management)
 │   ├── services/                 # 비즈니스 로직 (price, kis_data, evaluation, stock_analysis, aggregation 등)
-│   ├── db/                       # SQLAlchemy 모델 (17개), 마이그레이션, Milvus 클라이언트
+│   ├── db/                       # SQLAlchemy 모델 (17개), 마이그레이션
 │   ├── llm/                      # AI 예측 엔진 (predictor, multi_model, embedder, vector_search)
 │   ├── notifications/            # Telegram 알림 시스템
 │   ├── scheduler/                # APScheduler 자동화 (crawler, evaluation)
@@ -60,13 +67,14 @@ azak/
 │   ├── utils/                    # 헬퍼 함수 (시장 시간, 기술적 지표, 중복 제거 등)
 │   └── main.py                   # FastAPI 앱 진입점
 ├── frontend/                     # Next.js 15 App Router 대시보드
-│   ├── app/                      # 17개 페이지 라우트
+│   ├── app/                      # 18개 페이지 라우트
 │   │   ├── page.tsx             # 메인 사용자 대시보드
 │   │   ├── login/, stocks/, predictions/, models/, ab-test/, ab-config/
 │   │   ├── admin/               # 관리자 페이지 (dashboard, stocks, users, evaluations, performance)
-│   │   └── preview/             # 비로그인 공개 페이지 (dashboard, stocks)
-│   ├── components/              # 공통 UI 컴포넌트 (Navigation, StockChart, evaluations/ 등)
-│   └── contexts/                # React Context (AuthContext)
+│   │   ├── preview/             # 비로그인 공개 페이지 (dashboard, stocks)
+│   │   └── public/              # 공개 프리뷰 링크 페이지 (/public/[linkId])
+│   ├── components/              # 공통 UI 컴포넌트 (Navigation, StockChart, ViewLimitBanner, DonationModal 등)
+│   └── contexts/                # React Context (AuthContext, ViewLimitContext)
 ├── infrastructure/               # docker-compose.yml, Dockerfiles
 ├── docs/                         # PRD, 아키텍처, 배포 가이드, 상태 추적
 ├── scripts/                      # 123개 유틸리티 스크립트
@@ -84,9 +92,9 @@ azak/
 
 | 에픽 / 기능 (Epic / Capability) | 아키텍처 요소 (Architectural Elements) |
 | --- | --- |
-| 투자자 대시보드 / 모델 비교 (Investor Dashboard / Model Comparison) | frontend `app/predictions`, `app/stocks` + backend `/api/predictions`, `/api/stocks`; React Query 캐시 + Postgres 뷰 + Milvus 조회 |
+| 투자자 대시보드 / 모델 비교 (Investor Dashboard / Model Comparison) | frontend `app/predictions`, `app/stocks` + backend `/api/stocks`; React Query 캐시 + Postgres + FAISS 벡터 검색 |
 | Telegram 알림 (Telegram Alerts) | backend `notifications/` 워커, APScheduler 작업, Redis 브로커, Telegram 봇 토큰 |
-| 데이터 수집 및 스케줄링 (Data Ingestion & Scheduling) | backend `crawlers/`, `scheduler/`, Compose 관리 Milvus/Postgres 볼륨 |
+| 데이터 수집 및 스케줄링 (Data Ingestion & Scheduling) | backend `crawlers/`, `scheduler/` (분리된 서버), Compose 관리 Postgres 볼륨 |
 | 관리자 제어 (AB 테스트, 모델) | frontend `app/ab-test`, `app/models`; backend `/api/ab-test`, `/api/models`; DB 테이블 `ab_test_config`, `model` |
 
 ## 기술 스택 상세 (Technology Stack Details)
@@ -96,20 +104,152 @@ azak/
 - **프론트엔드 (Frontend):** Next.js 15.1.4, React 19.0.0, TypeScript 5.x, Tailwind CSS 3.4.1, React Query 5.61.5, Recharts 2.15.0, lucide-react 0.468.0, react-hot-toast 2.6.0, date-fns 4.1.0, clsx 2.1.1, class-variance-authority 0.7.1, tailwind-merge 2.5.0
 - **백엔드 (Backend):** Python 3.11, FastAPI 0.104+, SQLAlchemy 2, Pydantic v2, Uvicorn, Celery 5.3, APScheduler 3.10
 - **데이터 및 인프라 (Data & Infra):** Postgres 13-alpine (포트 5432), Redis 7-alpine (포트 6380→6379), FAISS (로컬 파일 기반), Docker Compose v3.8
-- **AI 프로바이더 (AI Providers):** OpenAI GPT-4o (예측), KoSimCSE (BM-K/KoSimCSE-roberta, 로컬 임베딩)
+- **AI 프로바이더 (AI Providers):** OpenAI GPT-4o + DeepSeek-V3 (멀티 LLM 병렬 예측), KoSimCSE (BM-K/KoSimCSE-roberta, 로컬 임베딩, $0 비용)
 
 ### 통합 지점 (Integration Points)
 
 1. **프론트엔드 ↔ 백엔드 (Frontend ↔ Backend):** JWT 인증 헤더와 함께 `/api/*`로 HTTPS REST 요청; React Query가 캐싱/무효화 처리.
 2. **백엔드 ↔ Postgres:** `backend/db/session.py`의 SQLAlchemy 세션 팩토리를 리포지토리 전체에서 사용.
 3. **백엔드 ↔ Redis:** Celery 브로커 + 단기 캐시(시장 스냅샷, 쓰로틀링)를 `redis://` 환경 변수를 통해 사용.
-4. **백엔드 ↔ FAISS:** `backend/llm/vector_search.py`가 뉴스 임베딩을 로컬 파일(`data/faiss_index/`)에 저장하고 조회.
+4. **백엔드 ↔ FAISS:** `backend/llm/vector_search.py`가 뉴스 임베딩을 로컬 파일(`data/faiss/`)에 저장하고 조회.
 5. **백엔드 ↔ Telegram:** `python-telegram-bot` 클라이언트가 시크릿의 봇 토큰을 사용하여 알림 게시.
 6. **스케줄러 ↔ 서비스 (Schedulers ↔ Services):** APScheduler + Celery 태스크가 설정된 간격으로 크롤러와 평가 작업 실행.
 
 ## 새로운 패턴 디자인 (Novel Pattern Designs)
 
-_이번 릴리스에서는 새로운 패턴이 필요하지 않으며, 표준 서비스/라우터 계층화로 충분합니다._
+### 1. 적응형 프롬프트 시스템 (Adaptive Prompt System)
+
+데이터 유무에 따라 동적으로 LLM 프롬프트를 생성하는 시스템입니다. 가용한 데이터만으로 최선의 분석을 제공합니다.
+
+**구현 위치:** `backend/llm/investment_report.py`
+
+**두 가지 프롬프트 빌더:**
+- `build_adaptive_analysis_prompt()` (line 854): DB 데이터 기반 분석
+- `build_unified_prompt()` (line 1038): DB + AI 예측 통합 분석
+
+```python
+def build_unified_prompt(context: Dict[str, Any]) -> str:
+    """통합 컨텍스트 기반 적응형 프롬프트 생성 (DB + Prediction)"""
+    data_sources = context.get("data_sources", {})
+    available_sources = [k for k, v in data_sources.items() if v]
+    missing_sources = [k for k, v in data_sources.items() if not v]
+
+    # 각 데이터 소스 유무에 따라 조건부 섹션 추가
+    if data_sources.get("market_data"):  # 현재가, PER, PBR, 시가총액 등
+    if data_sources.get("investor_trading"):  # 외국인/기관/개인 수급
+    if data_sources.get("financial_ratios"):  # ROE, EPS, BPS, 부채비율
+    if data_sources.get("product_info"):  # 업종, 위험등급
+    if data_sources.get("technical_indicators"):  # MA, RSI, MACD, 거래량
+    if data_sources.get("news"):  # 시장 동향
+    if data_sources.get("predictions"):  # AI 예측 분석 (감성, 영향도)
+```
+
+**7가지 데이터 소스 (확장 가능):**
+- **Tier 1 (필수)**: market_data, financial_ratios, product_info
+- **Tier 2 (중요)**: investor_trading, technical_indicators, predictions
+- **Tier 3 (선택)**: news
+
+**AI 예측 분석 섹션 (`predictions`):**
+- 총 예측 건수, 긍정/부정/중립 분포
+- 고영향 예측 건수
+- 평균 감성 점수 (-1.0 ~ +1.0)
+- 최근 5건 예측 샘플
+
+**이점:**
+- 데이터 누락 시에도 정상적인 리포트 생성
+- 가용 데이터 최대 활용 + 누락 데이터 명시
+- 프롬프트 토큰 최적화
+- `confidence_level`과 `limitations` 자동 생성
+
+### 2. 동적 멀티 LLM 시스템 (Dynamic Multi-LLM System)
+
+**DB 기반 모델 관리** - 코드 수정 없이 모델 추가/변경 가능:
+
+**구현 위치:** `backend/llm/multi_model_predictor.py`
+
+```python
+class MultiModelPredictor:
+    def _load_active_models(self) -> Dict[int, Dict[str, Any]]:
+        """DB에서 활성 모델 목록을 조회하고 클라이언트를 생성"""
+        models = db.query(Model).filter(Model.is_active == True).all()
+        for model in models:
+            client = self._create_client_for_model(model.provider)
+            # provider: "openai" | "openrouter" 등
+            # model_identifier: "gpt-4o", "deepseek/deepseek-chat" 등
+```
+
+**A/B 테스트 설정 동적 변경:**
+- `ABTestConfig` 테이블에서 model_a_id, model_b_id 관리
+- 웹 UI에서 실시간 설정 변경 가능
+- 예측 결과 자동 저장 및 비교 분석
+
+**지원 프로바이더:**
+- OpenAI (GPT-4o, GPT-4-turbo 등)
+- OpenRouter (DeepSeek-V3, Claude, Gemini 등)
+- 추가 프로바이더 확장 용이
+
+### 3. Thread-safe Singleton + ModelLoadLock
+
+PyTorch/FAISS 동시 로드 시 segfault 방지:
+
+**구현 위치:** `backend/llm/vector_search.py`
+
+```python
+class ModelLoadLock:
+    """PyTorch/FAISS 모델 로드 시 segfault 방지용 글로벌 락"""
+    _lock = threading.Lock()
+```
+
+### 4. KIS API Rate Limit 관리
+
+asyncio.Semaphore로 동시 요청 제한:
+
+**구현 위치:** `backend/services/kis_data_service.py`
+
+```python
+semaphore = asyncio.Semaphore(5)  # 최대 5개 동시 요청
+async with semaphore:
+    await fetch_kis_data()
+```
+
+### 5. 퍼블릭 프리뷰 + 일일 조회 제한 (Freemium Model)
+
+비로그인 사용자도 서비스를 체험할 수 있는 Freemium 모델입니다.
+
+**구현 위치:** `frontend/app/contexts/ViewLimitContext.tsx`
+
+**핵심 기능:**
+- **일일 3건 무료 조회**: localStorage 기반 조회 카운터
+- **자정 자동 리셋**: 날짜 변경 시 카운터 초기화
+- **중복 조회 허용**: 이미 본 종목은 카운터 증가 안 함
+- **후원 모달**: 제한 도달 시 Buy Me a Coffee 안내
+
+**관련 컴포넌트:**
+- `ViewLimitBanner.tsx`: 남은 조회 횟수 표시 (비로그인 사용자만)
+- `DonationModal.tsx`: 제한 도달 시 후원 안내 모달
+- `BetaNoticeBanner.tsx`: 실험적 프로젝트 안내 배너
+
+**공개 페이지 라우트:**
+- `/preview/dashboard`: 공개 대시보드
+- `/preview/stocks`: 공개 종목 목록
+- `/preview/stocks/[stockCode]`: 공개 종목 상세 (조회 제한 적용)
+- `/public/[linkId]`: 관리자 생성 공개 프리뷰 링크
+
+### 6. 스케줄러 서버 분리 + 내부 API
+
+API 서버와 스케줄러 서버를 완전 분리하여 안정성 확보:
+
+**구현 위치:** `backend/scheduler_main.py`
+
+**분리 이유:**
+- API 응답성 보장 (무거운 스케줄러 작업과 격리)
+- 스케줄러만 독립적으로 재시작 가능
+- 리소스 격리 (메모리, CPU)
+
+**내부 API (포트 8001, API 서버 → 스케줄러 통신용):**
+- POST `/internal/generate-report` - 리포트 강제 생성
+- POST `/internal/run-embedding` - 뉴스 임베딩 수동 실행
+- POST `/internal/generate-predictions` - 예측 생성
 
 ## 구현 패턴 (Implementation Patterns)
 
@@ -180,12 +320,21 @@ _이번 릴리스에서는 새로운 패턴이 필요하지 않으며, 표준 �
 - `StockAnalysis` → `Stock`, `Model`
 
 ### FAISS 벡터 인덱스
-- `news_embeddings` - KoSimCSE (BM-K/KoSimCSE-roberta, 768차원)
-- Postgres ID로 키잉, 메타데이터는 SQL 테이블에 미러링
-- 로컬 파일 저장: `data/faiss_index/`
-- 마이그레이션 완료: 2025-11-22 (7,040개 벡터)
 
-## API 계약 (API Contracts - 42개 엔드포인트)
+**IndexIVFFlat + Inner Product 최적화 (2025-11-30)**
+
+- `news_embeddings` - KoSimCSE (BM-K/KoSimCSE-roberta, 768차원)
+- **인덱스 타입**: IndexIVFFlat + Inner Product (이전: IndexFlatL2)
+- **검색 복잡도**: O(√N) (이전: O(N))
+- **클러스터 수**: 100개, nprobe=10
+- 현재 벡터 수: **10,140개**
+- Postgres ID로 키잉, 메타데이터는 SQL 테이블에 미러링
+- 로컬 파일 저장: `data/faiss/news_embeddings.index`
+- 마이그레이션 이력:
+  - 2025-11-22: Milvus → FAISS 마이그레이션
+  - 2025-11-30: IndexFlatL2 → IndexIVFFlat+IP 최적화
+
+## API 계약 (API Contracts - 61개 엔드포인트, 13개 라우터)
 
 ### 1. 인증 (`/api/auth`) - 4개
 - POST `/api/auth/login` - 이메일/비밀번호 로그인
@@ -251,17 +400,35 @@ _이번 릴리스에서는 새로운 패턴이 필요하지 않으며, 표준 �
 - DELETE `/api/users/{user_id}` - 사용자 삭제
 
 ### 10. 헬스체크 - 4개
-- GET `/health` - 전체 시스템 헬스 (PostgreSQL, Milvus, Redis)
+- GET `/health` - 전체 시스템 헬스 (PostgreSQL, Redis, FAISS)
 - GET `/health/liveness` - Liveness Probe
 - GET `/health/readiness` - Readiness Probe
 - GET `/stats` - 시스템 통계
+
+### 11. 통계 (`/api/statistics`) - 3개
+- GET `/api/statistics/daily` - 일별 뉴스/알림 통계
+- GET `/api/statistics/confidence-distribution` - 신뢰도 분포
+- GET `/api/statistics/crawler` - 크롤러 운영 통계
+
+### 12. 공개 프리뷰 링크 (`/api/admin/preview-links`) - 4개 (관리자 전용)
+- POST `/api/admin/preview-links` - 프리뷰 링크 생성
+- GET `/api/admin/preview-links/{stock_code}` - 종목별 링크 조회
+- DELETE `/api/admin/preview-links/{link_id}` - 링크 삭제
+- GET `/api/public-preview/{link_id}` - 공개 링크로 종목 조회 (인증 불필요)
+
+### 13. 종목 관리 (`/api/admin/stocks`) - 5개 (관리자 전용)
+- GET `/api/admin/stocks` - 관리 대상 종목 목록
+- POST `/api/admin/stocks` - 종목 추가
+- PUT `/api/admin/stocks/{stock_code}` - 종목 수정
+- DELETE `/api/admin/stocks/{stock_code}` - 종목 삭제
+- PATCH `/api/admin/stocks/{stock_code}/toggle` - 활성화/비활성화
 
 ## 보안 아키텍처 (Security Architecture)
 
 - JWT 토큰은 `AuthContext`를 통해 클라이언트 측에 저장; 백엔드는 라우트별로 역할 검증.
 - HTTPS는 ngrok 터널을 통해 제공; 백엔드는 localhost에서 수신, Compose 네트워크는 비공개.
 - 시크릿 (`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, DB 자격 증명)은 `.env` 파일을 통해 로컬 관리.
-- DB/Redis/Milvus 포트는 localhost로 제한; ngrok만 공개적으로 노출.
+- DB/Redis 포트는 localhost로 제한; ngrok만 공개적으로 노출.
 
 ## 성능 고려사항 (Performance Considerations)
 
@@ -275,17 +442,18 @@ _이번 릴리스에서는 새로운 패턴이 필요하지 않으며, 표준 �
 
 ### 인프라 서비스 (Infrastructure Services) - Docker Compose
 
-- `infrastructure/docker-compose.yml`이 Postgres/Redis/Milvus/MinIO/etcd 관리.
-- 모든 데이터베이스 및 벡터 저장소 서비스는 컨테이너화된 데몬으로 실행.
-- 영구 볼륨은 컨테이너 재시작 시 데이터 생존 보장.
+- `infrastructure/docker-compose.yml`이 Postgres/Redis 관리
+- FAISS 벡터 검색은 로컬 파일 기반 (`data/faiss/`)
+- 영구 볼륨으로 컨테이너 재시작 시 데이터 보존
 
 ### 애플리케이션 서비스 (Application Services) - PM2
 
 **프로덕션 배포는 24/7 데몬 프로세스 관리를 위해 PM2 사용:**
 
-- **azak-backend**: FastAPI 애플리케이션 (`uv run python -m backend.main`, 자동 재시작, 2GB 메모리 제한)
-- **azak-frontend**: Next.js 개발 서버 (`npm run dev`, 포트 3030, 자동 재시작, 1GB 메모리 제한)
-- **azak-ngrok**: 외부 접근을 위한 공개 터널 (`ngrok http 3030 --domain=azak.ngrok.app`, 예약 도메인 사용)
+- **azak-api**: FastAPI API 서버 (`uv run python -m backend.main`, 포트 8000, 2GB 메모리)
+- **azak-scheduler**: FastAPI 스케줄러 서버 (`uv run python -m backend.scheduler_main`, 포트 8001, 2GB 메모리)
+- **azak-frontend**: Next.js 개발 서버 (`npm run dev`, 포트 3030, 1GB 메모리)
+- **azak-ngrok**: 외부 접근을 위한 공개 터널 (`ngrok http 3030 --domain=azak.ngrok.app`)
 
 **장점 (Benefits):**
 - 크래시 또는 시스템 재부팅 시 자동 재시작
@@ -299,8 +467,8 @@ _이번 릴리스에서는 새로운 패턴이 필요하지 않으며, 표준 �
 
 | 컴포넌트 (Component) | 오케스트레이터 (Orchestrator) | 이유 (Reason) |
 |-----------|--------------|--------|
-| Postgres, Redis, Milvus | Docker Compose | 상태 저장 서비스는 컨테이너 격리의 이점 |
-| Backend, Frontend | PM2 | 빠른 반복, 쉬운 디버깅, 네이티브 프로세스 관리 |
+| Postgres, Redis | Docker Compose | 상태 저장 서비스는 컨테이너 격리의 이점 |
+| Backend (API + Scheduler), Frontend | PM2 | 빠른 반복, 쉬운 디버깅, 네이티브 프로세스 관리 |
 | ngrok | PM2 | 호스트 네트워크 접근 필요 |
 
 ### 외부 접근 및 모니터링 (External Access & Monitoring)
@@ -391,6 +559,8 @@ cd infrastructure && docker-compose down
 ```
 
 ---
-_Last Updated: 2025-11-25 by young_
+_Last Updated: 2025-12-01 by young_
 _Initial Version: 2025-11-11_
-_Major Update (v1.4.0): FAISS Migration, AsyncIOScheduler, predicted_at field_
+_v1.4.0: FAISS Migration, AsyncIOScheduler, predicted_at field_
+_v1.5.0: API/Scheduler 분리, FAISS IVFFlat 최적화_
+_v1.6.0: 적응형 프롬프트, 멀티 LLM 동적 관리, 퍼블릭 프리뷰_
