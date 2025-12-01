@@ -20,6 +20,7 @@ Next.js 15 App Router 기반의 투자 인사이트 대시보드입니다. FastA
 ### 데이터 페칭 & 상태 관리
 - **@tanstack/react-query 5.61.5**: 서버 상태 관리 및 캐싱
 - **AuthContext**: 클라이언트 인증 상태 관리 (Context API)
+- **ViewLimitContext**: 비로그인 사용자 일일 조회 제한 (하루 3건)
 
 ### 차트 & 시각화
 - **Recharts 2.15.0**: React 차트 라이브러리
@@ -48,7 +49,8 @@ Next.js App
 ├── Middleware (middleware.ts)
 │   └── 인증 체크 및 권한 관리
 ├── Contexts
-│   └── AuthContext (인증 상태)
+│   ├── AuthContext (인증 상태)
+│   └── ViewLimitContext (조회 제한)
 └── Components
     ├── 공통 컴포넌트
     └── 페이지별 컴포넌트
@@ -116,7 +118,9 @@ frontend/
 │   │   ├── stocks/
 │   │   ├── users/
 │   │   └── performance/
-│   ├── preview/              # 블로그 캡처용 프리뷰
+│   ├── preview/              # 퍼블릭 프리뷰 (비로그인 접근 가능)
+│   │   ├── dashboard/        # 공개 대시보드
+│   │   └── stocks/           # 공개 종목 상세 (하루 3건 제한)
 │   └── api/                  # API 라우트 핸들러
 ├── middleware.ts             # Next.js 미들웨어
 ├── next.config.ts            # Next.js 설정
@@ -155,6 +159,14 @@ async rewrites() {
 3. AuthContext에 사용자 정보 저장
 4. Middleware가 모든 페이지 접근 시 세션 쿠키 확인
 5. 세션이 없으면 `/login`으로 리다이렉트
+
+### 퍼블릭 프리뷰 (비로그인 접근)
+- **ViewLimitContext**: 비로그인 사용자의 조회 제한 관리
+- **일일 조회 제한**: 하루 3건까지 무료 조회 가능
+- **localStorage 기반**: `azak_view_limit` 키로 조회 기록 저장
+- **날짜 리셋**: 자정 기준으로 조회 카운터 초기화
+- **중복 조회 허용**: 이미 본 종목은 다시 봐도 카운터 증가 안 함
+- **후원 모달**: 제한 도달 시 후원 안내 모달 표시
 
 ## 관련 문서
 

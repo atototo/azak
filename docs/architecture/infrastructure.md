@@ -37,7 +37,7 @@ graph TB
     end
 
     subgraph "로컬 파일 시스템"
-        FAISS[FAISS Index<br/>로컬 파일<br/>7,040 벡터]
+        FAISS[FAISS Index<br/>IVFFlat+IP<br/>10,140 벡터]
         EmbedModel[KoSimCSE<br/>한국어 임베딩 모델<br/>BM-K/KoSimCSE-roberta]
     end
 
@@ -183,7 +183,7 @@ volumes:
 ```
 
 **로컬 파일 시스템**:
-- `data/faiss_index/`: FAISS 벡터 인덱스 파일 (7,040개 벡터, 768차원)
+- `data/faiss/news_embeddings.index`: FAISS 벡터 인덱스 파일 (10,140개 벡터, 768차원, IndexIVFFlat+IP)
 - `~/.cache/huggingface/`: KoSimCSE 임베딩 모델 캐시
 
 ### 볼륨 위치
@@ -417,11 +417,13 @@ pool_recycle=3600
 - RDB 스냅샷 비활성화로 디스크 I/O 감소
 - 메모리 내 캐싱만 사용
 
-### FAISS
+### FAISS (IndexIVFFlat + Inner Product)
 
-- 파일 기반 인메모리 검색: 빠른 벡터 유사도 검색
-- 7,040개 벡터 (768차원) 처리 시 밀리초 단위 응답
-- 대규모 확장 필요 시 Milvus/Qdrant 등 서버 기반 DB로 전환 고려
+- **인덱스 타입**: IndexIVFFlat + Inner Product (2025-11-30 최적화)
+- **검색 복잡도**: O(√N) (이전 IndexFlatL2는 O(N))
+- **클러스터 수**: 100개, nprobe=10
+- 10,140개 벡터 (768차원) 처리 시 밀리초 단위 응답
+- 대규모 확장 필요 시 IndexHNSWFlat 또는 서버 기반 DB 전환 고려
 
 ## 보안 고려사항
 
@@ -530,9 +532,11 @@ ports:
 
 ---
 
-**📝 문서 버전:** 3.0.0
-**마지막 업데이트:** 2025-11-25
+**📝 문서 버전:** 3.1.0
+**마지막 업데이트:** 2025-12-01
 **변경사항**:
+- FAISS IndexIVFFlat+IP 최적화 반영 (2025-11-30)
+- 벡터 수 7,040 → 10,140 업데이트
+- PM2 프로세스 구성 업데이트 (API/스케줄러 분리)
 - Milvus → FAISS 마이그레이션 반영 (2025-11-22)
 - OpenAI → KoSimCSE 로컬 임베딩 모델 전환
-- 벡터 DB 아키텍처 단순화 (서버 기반 → 파일 기반)

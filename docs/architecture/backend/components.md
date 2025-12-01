@@ -34,13 +34,17 @@
 - `reddit_crawler.py` - Reddit 포스트
 - `dart_crawler.py` - 금융감독원 공시
 
-#### 시장 데이터 수집
-- `kis_client.py` - KIS API 클라이언트
+#### 시장 데이터 수집 (KIS API)
+- `kis_client.py` - KIS API 클라이언트 (싱글톤)
+  - **RateLimiter**: Sliding Window 알고리즘 (실전 20req/s, 모의 5req/s)
+  - **TokenManager**: OAuth 2.0 + Circuit Breaker 패턴
+  - **토큰 저장**: PostgreSQL `kis_tokens` 테이블 (Redis 대체)
+  - **에러 처리**: Exponential Backoff, Rate Limit 자동 대기
 - `kis_daily_crawler.py` - 일봉 데이터
-- `kis_minute_collector.py` - 1분봉 데이터
+- `kis_minute_collector.py` - 1분봉 데이터 (**비활성화**, API 호출 절감)
 - `kis_market_data_collector.py` - 호가, 현재가, 투자자 매매동향, 업종지수
-- `kis_financial_collector.py` - 재무비율
-- `kis_product_info_collector.py` - 종목 상품정보
+- `kis_financial_collector.py` - 재무비율 (ROE, EPS, BPS, 부채비율)
+- `kis_product_info_collector.py` - 종목 상품정보 (업종, 위험등급)
 - `index_daily_collector.py` - 업종/지수 일자별 데이터
 - `dual_run_collector.py` - 이중 실행 방지 유틸리티
 
@@ -60,12 +64,18 @@
   - **Thread-Safe**: Double-check lock pattern으로 싱글톤 보장
   - **마이그레이션**: OpenAI text-embedding-3-small → 로컬 KoSimCSE (2025-11-22)
 - `vector_search.py` - 벡터 유사도 검색
-  - **검색 엔진**: FAISS (로컬 파일 기반, `data/faiss_index/`)
-  - **마이그레이션**: Milvus → FAISS (2025-11-22)
+  - **검색 엔진**: FAISS IndexIVFFlat + Inner Product (로컬 파일 기반, `data/faiss/`)
+  - **검색 복잡도**: O(√N) (클러스터 100개, nprobe=10)
+  - **벡터 수**: 10,140개 (768차원)
+  - **마이그레이션**: Milvus → FAISS (2025-11-22), IndexFlatL2 → IndexIVFFlat+IP (2025-11-30)
 - `prediction_cache.py` - 예측 결과 캐싱
 - `prompts/` - LLM 프롬프트 템플릿
 
 ### `scheduler/` - 백그라운드 작업
+
+**서버 분리 아키텍처 (2025-11-29)**:
+- API 서버 (`backend/main.py`, 포트 8000)와 스케줄러 서버 (`backend/scheduler_main.py`, 포트 8001) 완전 분리
+- 스케줄러 서버는 내부 API 제공 (리포트 생성, 임베딩, 예측)
 
 - `crawler_scheduler.py` - AsyncIOScheduler 기반 크롤링 스케줄러
   - **스케줄러**: AsyncIOScheduler (Segmentation Fault 해결, 2025-11-24)
@@ -73,13 +83,20 @@
   - **마이그레이션**: BackgroundScheduler → AsyncIOScheduler
 - `evaluation_scheduler.py` - 평가 작업 스케줄러
 
+**스케줄러 내부 API** (`backend/scheduler_main.py`):
+- POST `/internal/generate-report` - 리포트 강제 생성
+- POST `/internal/run-embedding` - 뉴스 임베딩 수동 실행
+- POST `/internal/generate-predictions` - 예측 생성
+
 ### `services/` - 비즈니스 로직
 
 - `stock_analysis_service.py` - 종목 분석 및 통합 리포트 생성 (`generate_unified_stock_report`, DB + Prediction 통합)
 - `evaluation_service.py` - 모델 평가 로직
 - `price_service.py` - 주가 데이터 조회
 - `aggregation_service.py` - 데이터 집계
-- `kis_data_service.py` - KIS 데이터 서비스
+- `kis_data_service.py` - KIS 데이터 저장 서비스
+  - `save_product_info()`: 상품정보 UPSERT (PostgreSQL)
+  - `save_financial_ratios()`: 재무비율 저장 (중복 방지)
 
 ### `db/` - 데이터베이스 레이어
 
@@ -127,7 +144,11 @@
 
 ### `validators/` - 데이터 검증
 
-- `kis_validator.py` - KIS API 응답 검증
+- `kis_validator.py` - KIS vs FDR 데이터 정합성 검증
+  - **일치 임계값**: 0.1% (가격 차이 허용 범위)
+  - **이상치 임계값**: 5% (경고 발생 기준)
+  - **검증 항목**: 시가/고가/저가/종가/거래량 비교
+  - **출력**: `ValidationResult` 데이터클래스 (일치/이상치 플래그 포함)
 
 ### `tests/` - 테스트
 

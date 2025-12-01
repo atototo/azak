@@ -150,22 +150,37 @@ Next.js 15 App Router를 사용하여 파일 시스템 기반 라우팅을 구�
   - URL에 종목코드 노출 안 됨 (보안)
 - **생성 방법**: 관리자가 `/admin/stocks` 페이지에서 "🔗 홍보 링크" 버튼 클릭
 
-### 특수 페이지 (`/preview/*`)
+### 퍼블릭 프리뷰 페이지 (`/preview/*`) ⭐ **Freemium 모델**
 
-내부 개발/테스트용 프리뷰 페이지입니다. `?token=xxx` 쿼리 파라미터로 인증합니다.
+비로그인 사용자도 서비스를 체험할 수 있는 공개 페이지입니다. **일일 3건 무료 조회 제한**이 적용됩니다.
 
-#### `/preview/dashboard` - 대시보드 프리뷰
+#### `/preview/dashboard` - 공개 대시보드
 - **파일**: `app/preview/dashboard/page.tsx`
-- **설명**: 블로그용 대시보드 스크린샷 (내부 테스트용)
-- **인증**: 프리뷰 토큰 (`PREVIEW_TOKEN`)
+- **설명**: 비로그인 사용자용 대시보드
+- **인증**: 불필요
+- **제한**: 없음 (전체 공개)
+- **컴포넌트**: `BetaNoticeBanner`, 기본 통계 표시
 
-#### `/preview/stocks` - 종목 목록 프리뷰
+#### `/preview/stocks` - 공개 종목 목록
 - **파일**: `app/preview/stocks/page.tsx`
-- **설명**: 블로그용 종목 목록 스크린샷
+- **설명**: 비로그인 사용자용 종목 목록
+- **인증**: 불필요
+- **제한**: 없음 (목록 조회 무제한)
+- **컴포넌트**: `ViewLimitBanner` (남은 조회 횟수 표시)
 
-#### `/preview/stocks/[stockCode]` - 종목 상세 프리뷰
+#### `/preview/stocks/[stockCode]` - 공개 종목 상세
 - **파일**: `app/preview/stocks/[stockCode]/page.tsx`
-- **설명**: 블로그용 종목 상세 스크린샷
+- **설명**: 비로그인 사용자용 종목 상세
+- **인증**: 불필요
+- **제한**: **일일 3건 무료 조회** (ViewLimitContext)
+- **컴포넌트**:
+  - `ViewLimitBanner`: 남은 조회 횟수
+  - `DonationModal`: 제한 도달 시 후원 안내
+  - `BetaNoticeBanner`: 베타 서비스 안내
+- **동작**:
+  - 이미 본 종목은 다시 조회 가능 (카운터 증가 없음)
+  - 자정(00:00) 기준 카운터 리셋
+  - localStorage (`azak_view_limit`)로 조회 기록 관리
 
 **공개 프리뷰 vs 특수 프리뷰 차이점**:
 | 구분 | 공개 프리뷰 (`/public/*`) | 특수 프리뷰 (`/preview/*`) |

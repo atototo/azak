@@ -2,8 +2,9 @@
 
 ## 상태 관리 개요
 
-프론트엔드는 두 가지 주요 상태 관리 방식을 사용합니다:
+프론트엔드는 세 가지 주요 상태 관리 방식을 사용합니다:
 - **AuthContext**: 클라이언트 인증 상태 (Context API)
+- **ViewLimitContext**: 비로그인 사용자 일일 조회 제한 (Context API + localStorage)
 - **React Query**: 서버 데이터 페칭 및 캐싱
 
 ## AuthContext (인증 상태)
@@ -117,6 +118,114 @@ function MyComponent() {
       <button onClick={logout}>로그아웃</button>
     </div>
   );
+}
+```
+
+## ViewLimitContext (조회 제한 상태) ⭐ **신규**
+
+### 개요
+
+`app/contexts/ViewLimitContext.tsx`에서 정의된 비로그인 사용자 일일 조회 제한 Context입니다. Freemium 모델을 구현합니다.
+
+### 인터페이스
+
+```typescript
+interface ViewLimitContextType {
+  viewedStocks: string[];        // 조회한 종목 코드 목록
+  remainingViews: number;        // 남은 조회 횟수 (기본 3)
+  canViewStock: (stockCode: string) => boolean;  // 조회 가능 여부
+  recordView: (stockCode: string) => void;       // 조회 기록
+  isLimitReached: boolean;       // 제한 도달 여부
+  showDonationModal: boolean;    // 후원 모달 표시 여부
+  closeDonationModal: () => void; // 모달 닫기
+}
+```
+
+### 주요 기능
+
+#### 1. 조회 가능 여부 확인 (`canViewStock`)
+
+```typescript
+const canViewStock = (stockCode: string): boolean => {
+  // 이미 본 종목은 다시 볼 수 있음 (카운터 증가 없음)
+  if (viewedStocks.includes(stockCode)) return true;
+
+  // 남은 조회 횟수 확인
+  return remainingViews > 0;
+};
+```
+
+#### 2. 조회 기록 (`recordView`)
+
+```typescript
+const recordView = (stockCode: string): void => {
+  // 이미 본 종목이면 무시
+  if (viewedStocks.includes(stockCode)) return;
+
+  // localStorage에 저장 (azak_view_limit 키)
+  const newViewed = [...viewedStocks, stockCode];
+  localStorage.setItem('azak_view_limit', JSON.stringify({
+    date: today,
+    stocks: newViewed
+  }));
+
+  setViewedStocks(newViewed);
+  setRemainingViews(MAX_VIEWS - newViewed.length);
+};
+```
+
+#### 3. 자정 리셋
+
+```typescript
+useEffect(() => {
+  const stored = localStorage.getItem('azak_view_limit');
+  if (stored) {
+    const { date, stocks } = JSON.parse(stored);
+    // 날짜가 다르면 리셋
+    if (date !== today) {
+      localStorage.removeItem('azak_view_limit');
+      setViewedStocks([]);
+      setRemainingViews(MAX_VIEWS);
+    }
+  }
+}, []);
+```
+
+### 사용 예시
+
+```tsx
+import { useViewLimit } from "@/app/contexts/ViewLimitContext";
+
+function StockPreview({ stockCode }: { stockCode: string }) {
+  const { canViewStock, recordView, isLimitReached, showDonationModal } = useViewLimit();
+
+  const handleView = () => {
+    if (!canViewStock(stockCode)) {
+      // 제한 도달 시 후원 모달 표시됨
+      return;
+    }
+
+    recordView(stockCode);
+    // 종목 상세 페이지로 이동
+  };
+
+  return (
+    <>
+      <button onClick={handleView}>종목 보기</button>
+      {showDonationModal && <DonationModal />}
+    </>
+  );
+}
+```
+
+### 저장 구조 (localStorage)
+
+```json
+{
+  "azak_view_limit": {
+    "date": "2025-12-01",
+    "stocks": ["005930", "000660"]
+  }
 }
 ```
 
@@ -372,6 +481,7 @@ flowchart TD
 
     subgraph "클라이언트 상태 (Context API)"
         AuthCtx[AuthContext]
+        ViewLimitCtx[ViewLimitContext]
         LocalState[useState/useReducer]
     end
 
@@ -380,9 +490,12 @@ flowchart TD
         Mutation[Mutation]
     end
 
+    LocalStorage[(localStorage)]
     API[Backend API]
 
     User -->|로그인/로그아웃| AuthCtx
+    User -->|종목 조회| ViewLimitCtx
+    ViewLimitCtx -->|조회 기록 저장| LocalStorage
     User -->|폼 입력, UI 토글| LocalState
 
     User -->|데이터 조회| QueryCache
@@ -395,6 +508,7 @@ flowchart TD
     Mutation -->|캐시 무효화| QueryCache
 
     style AuthCtx fill:#FFE4B5
+    style ViewLimitCtx fill:#98FB98
     style QueryCache fill:#87CEEB
     style API fill:#336791
 ```
