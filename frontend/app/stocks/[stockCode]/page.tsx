@@ -166,7 +166,7 @@ export default function StockDetailPage() {
   const isPublicPreview = searchParams.get('isPublicPreview') === 'true';
 
   // 조회 제한 훅
-  const { canViewStock, recordView, openDonationModal, remainingViews } = useViewLimit();
+  const { canViewStock, recordView, openDonationModal, remainingViews, isLimitReached } = useViewLimit();
 
   const [stock, setStock] = useState<StockDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -175,7 +175,7 @@ export default function StockDetailPage() {
   const [abConfig, setAbConfig] = useState<{ model_a: { name: string }, model_b: { name: string } } | null>(null);
   const [updating, setUpdating] = useState(false);
   const [updateMessage, setUpdateMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
-  const [viewRecorded, setViewRecorded] = useState(false);
+  const [viewRecordedFor, setViewRecordedFor] = useState<string | null>(null);
 
   // 리포트 완료 알림 추적 (이미 알림 표시한 종목 코드)
   // localStorage에서 이전 알림 기록 불러오기 (새로고침 시에도 유지)
@@ -189,26 +189,24 @@ export default function StockDetailPage() {
     setIsMounted(true);
   }, []);
 
-  // 조회 제한 체크 및 기록
+  // 조회 제한 체크 및 기록 - 종목이 바뀔 때마다 실행
   useEffect(() => {
-    if (!stockCode || viewRecorded) return;
+    if (!stockCode) return;
 
-    // 조회 가능 여부 체크
+    // 이미 이 종목에 대해 조회 기록을 남겼으면 스킵
+    if (viewRecordedFor === stockCode) return;
+
+    // 조회 가능 여부 체크 (제한 도달 시 차단)
     if (!canViewStock(stockCode)) {
-      // 제한 도달 - 모달 표시
       openDonationModal();
-      setViewRecorded(true);
+      setViewRecordedFor(stockCode);
       return;
     }
 
     // 조회 기록
-    const success = recordView(stockCode);
-    setViewRecorded(true);
-
-    if (!success) {
-      // 이번 조회로 제한 도달 - 모달은 recordView에서 표시됨
-    }
-  }, [stockCode, canViewStock, recordView, openDonationModal, viewRecorded]);
+    recordView(stockCode);
+    setViewRecordedFor(stockCode);
+  }, [stockCode, canViewStock, recordView, openDonationModal, viewRecordedFor]);
 
   // A/B 설정 가져오기
   useEffect(() => {
@@ -401,6 +399,41 @@ export default function StockDetailPage() {
           <Link href="/stocks" className="text-blue-600 hover:underline">
             ← 종목 목록으로 돌아가기
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // 무료 조회 제한에 도달한 경우 페이지 차단
+  if (isLimitReached && !isPublicPreview) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center max-w-md mx-auto p-8">
+          <div className="text-6xl mb-4">🔒</div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">
+            오늘의 무료 조회를 모두 사용했습니다
+          </h1>
+          <p className="text-gray-600 mb-6">
+            내일이 되면 무료 조회가 다시 충전됩니다.
+            <br />
+            후원하시면 무제한으로 이용하실 수 있습니다.
+          </p>
+          <div className="space-y-3">
+            <a
+              href="https://buymeacoffee.com/xgro"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+            >
+              ☕ Buy Me a Coffee
+            </a>
+            <Link
+              href="/stocks"
+              className="block w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition-colors"
+            >
+              ← 종목 목록으로 돌아가기
+            </Link>
+          </div>
         </div>
       </div>
     );
