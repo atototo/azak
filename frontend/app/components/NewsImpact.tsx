@@ -9,7 +9,13 @@ interface NewsImpactProps {
     relevance_score?: number | null;
     urgency_level?: string | null;
     // impact_analysis can be string (new format) or object (legacy format)
-    impact_analysis?: string | { business_impact?: string; market_sentiment?: string } | null;
+    impact_analysis?: string | {
+      business_impact?: string;
+      market_sentiment?: string;
+      market_sentiment_impact?: string;
+      competitive_impact?: string;
+      regulatory_impact?: string;
+    } | null;
   } | null;
 }
 

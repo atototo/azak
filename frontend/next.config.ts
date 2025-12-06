@@ -9,7 +9,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  devIndicators: false,
+  devIndicators: {
+    buildActivity: false,
+    appIsrStatus: false,
+  },
 };
 
 export default nextConfig;
