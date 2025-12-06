@@ -172,9 +172,9 @@ export default function StockDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
-  const [abConfig, setAbConfig] = useState<{model_a: {name: string}, model_b: {name: string}} | null>(null);
+  const [abConfig, setAbConfig] = useState<{ model_a: { name: string }, model_b: { name: string } } | null>(null);
   const [updating, setUpdating] = useState(false);
-  const [updateMessage, setUpdateMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [viewRecorded, setViewRecorded] = useState(false);
 
   // 리포트 완료 알림 추적 (이미 알림 표시한 종목 코드)
@@ -461,7 +461,7 @@ export default function StockDetailPage() {
       />
 
       <StockDetailView
-        data={stockDetailData}
+        data={stockDetailData as any}
         abConfig={abConfig}
         showBackButton={!isPublicPreview}
         showForceUpdate={true}

@@ -96,7 +96,7 @@ export default function PublicPreviewPage() {
   const [stock, setStock] = useState<StockDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [abConfig, setAbConfig] = useState<{model_a: {name: string}, model_b: {name: string}} | null>(null);
+  const [abConfig, setAbConfig] = useState<{ model_a: { name: string }, model_b: { name: string } } | null>(null);
 
   // 1단계: linkId로 stock_code 조회
   useEffect(() => {
@@ -193,7 +193,7 @@ export default function PublicPreviewPage() {
       open: stock.current_price.open,
       high: stock.current_price.high,
       low: stock.current_price.low,
-      date: stock.current_price.date,
+      date: stock.current_price.date ?? undefined,
     } : null,
     analysis_summary: stock.analysis_summary ? {
       ab_test_enabled: stock.analysis_summary.ab_test_enabled,
@@ -224,7 +224,7 @@ export default function PublicPreviewPage() {
 
   return (
     <StockDetailView
-      data={stockDetailData}
+      data={stockDetailData as any}
       abConfig={abConfig}
       showBackButton={false}
       showForceUpdate={false}

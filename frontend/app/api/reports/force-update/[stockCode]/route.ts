@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { stockCode: string } }
+  { params }: { params: Promise<{ stockCode: string }> }
 ) {
-  const stockCode = params.stockCode;
+  const { stockCode } = await params;
 
   try {
     // 백엔드 URL (서버 사이드에서는 localhost:8000 사용 가능)
