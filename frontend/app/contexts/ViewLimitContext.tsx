@@ -143,8 +143,8 @@ export function ViewLimitProvider({ children }: ViewLimitProviderProps) {
   /**
    * 종목 조회 가능 여부 체크
    * - 로그인 사용자: 항상 가능
-   * - 이미 본 종목: 가능
    * - 제한 미도달: 가능
+   * - 제한 도달: 불가 (이미 본 종목 포함)
    */
   const canViewStock = useCallback((stockCode: string): boolean => {
     // 인증 로딩 중이면 일단 허용
@@ -153,12 +153,9 @@ export function ViewLimitProvider({ children }: ViewLimitProviderProps) {
     // 로그인한 사용자는 제한 없음
     if (isAuthenticated) return true;
 
-    // 이미 본 종목은 다시 볼 수 있음
-    if (viewedStocks.includes(stockCode)) return true;
-
-    // 제한에 도달했으면 불가
+    // 제한에 도달했으면 불가 (이미 본 종목도 차단)
     return !isLimitReached;
-  }, [isAuthenticated, authLoading, viewedStocks, isLimitReached]);
+  }, [isAuthenticated, authLoading, isLimitReached]);
 
   /**
    * 종목 조회 기록
