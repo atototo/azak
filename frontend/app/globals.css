@@ -82,3 +82,11 @@ body {
 #__next-build-watcher {
   display: none !important;
 }
+/* Utilities */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
