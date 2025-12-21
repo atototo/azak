@@ -2,7 +2,26 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Cookie } from "lucide-react";
+import {
+  TrendingUp,
+  TrendingDown,
+  Globe,
+  Building2,
+  Bot,
+  Activity,
+  ArrowUpRight,
+  ArrowDownRight,
+  ChevronRight,
+  Cookie,
+  History,
+  LineChart,
+  Zap
+} from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
 
 interface Mover {
   stock_code: string;
@@ -37,17 +56,29 @@ interface MarketMomentum {
   sector_trends: SectorTrend[];
 }
 
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1 }
+};
+
 export default function Home() {
   const [momentum, setMomentum] = useState<MarketMomentum | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 시장 모멘텀 조회
     fetch("/api/dashboard/market-momentum")
       .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
         return res.json();
       })
       .then((data) => {
@@ -60,278 +91,237 @@ export default function Home() {
       });
   }, []);
 
+  const formatAmount = (amount: number) => {
+    const billion = amount / 100000000;
+    const million = amount / 10000;
+
+    if (Math.abs(billion) >= 1) {
+      return billion >= 0 ? `+${billion.toFixed(1)}억` : `${billion.toFixed(1)}억`;
+    } else if (Math.abs(million) >= 1) {
+      return million >= 0 ? `+${million.toFixed(0)}만` : `${million.toFixed(0)}만`;
+    }
+    return `${amount.toLocaleString()}원`;
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Loading...</div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {[...Array(6)].map((_, i) => (
+          <Skeleton key={i} className="h-64 w-full rounded-xl" />
+        ))}
       </div>
     );
   }
 
-  const formatAmount = (amount: number) => {
-    // amount는 원 단위 (KIS API 원본)
-    const billion = amount / 100000000; // 원 → 억
-    const million = amount / 10000; // 원 → 만원
-
-    if (Math.abs(billion) >= 1) {
-      // 1억 이상
-      return billion >= 0 ? `+${billion.toFixed(0)}억` : `${billion.toFixed(0)}억`;
-    } else if (Math.abs(million) >= 1) {
-      // 1만 이상
-      return million >= 0 ? `+${million.toFixed(0)}만` : `${million.toFixed(0)}만`;
-    } else {
-      // 1만 미만
-      return amount >= 0 ? `+${amount}원` : `${amount}원`;
-    }
-  };
-
   return (
-    <div className="min-h-screen">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Hero Section */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <Cookie className="w-8 h-8 text-amber-600" />
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
-              시장 현황 대시보드
-            </h1>
-          </div>
-          <p className="text-gray-700">실시간 주식 시장 동향을 한눈에 확인하세요</p>
+    <motion.div
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-8"
+    >
+      {/* Hero / Summary Section */}
+      <motion.div variants={item} className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-4xl font-extrabold font-heading gold-gradient bg-clip-text text-transparent inline-block">
+            마켓 실시간 모멘텀
+          </h1>
+          <p className="text-muted-foreground text-lg mt-2">AI 모델이 분석한 오늘의 핵심 시장 데이터입니다.</p>
         </div>
-
-        {/* 급등/급락 종목 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {/* 급등 종목 */}
-          <div className="bg-white rounded-lg shadow border border-amber-100">
-            <div className="px-6 py-4 border-b border-amber-100">
-              <h2 className="text-xl font-bold text-gray-900">🚀 급등 종목 TOP 5</h2>
-              <p className="text-sm text-gray-500 mt-1">실시간 전체 시장 기준</p>
-            </div>
-            <div className="divide-y divide-gray-200">
-              {!momentum || momentum.top_gainers.length === 0 ? (
-                <div className="px-6 py-8 text-center text-gray-500">
-                  데이터 없음
-                </div>
-              ) : (
-                momentum.top_gainers.map((stock, index) => (
-                  <div
-                    key={stock.stock_code}
-                    className="block px-6 py-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 flex-1">
-                        <span className="text-sm font-bold text-gray-400">{index + 1}</span>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-gray-900">{stock.stock_name}</span>
-                            <span className="text-sm text-red-600 font-bold">
-                              +{stock.change_rate}%
-                            </span>
-                          </div>
-                          <div className="text-xs text-gray-500 mt-0.5">
-                            {stock.current_price.toLocaleString()}원
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* 급락 종목 */}
-          <div className="bg-white rounded-lg shadow border border-amber-100">
-            <div className="px-6 py-4 border-b border-amber-100">
-              <h2 className="text-xl font-bold text-gray-900">📉 급락 종목 TOP 5</h2>
-              <p className="text-sm text-gray-500 mt-1">실시간 전체 시장 기준</p>
-            </div>
-            <div className="divide-y divide-gray-200">
-              {!momentum || momentum.top_losers.length === 0 ? (
-                <div className="px-6 py-8 text-center text-gray-500">
-                  데이터 없음
-                </div>
-              ) : (
-                momentum.top_losers.map((stock, index) => (
-                  <div
-                    key={stock.stock_code}
-                    className="block px-6 py-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 flex-1">
-                        <span className="text-sm font-bold text-gray-400">{index + 1}</span>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-gray-900">{stock.stock_name}</span>
-                            <span className="text-sm text-blue-600 font-bold">
-                              {stock.change_rate}%
-                            </span>
-                          </div>
-                          <div className="text-xs text-gray-500 mt-0.5">
-                            {stock.current_price.toLocaleString()}원
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+        <div className="flex gap-2">
+          <Badge variant="info" className="px-3 py-1">KOSPI 긍정</Badge>
+          <Badge variant="warning" className="px-3 py-1">KOSDAQ 혼조</Badge>
         </div>
+      </motion.div>
 
-        {/* 투자자 동향 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {/* 외국인 순매수 */}
-          <div className="bg-white rounded-lg shadow border border-amber-100">
-            <div className="px-6 py-4 border-b border-amber-100">
-              <h2 className="text-xl font-bold text-gray-900">🌐 외국인 순매수 TOP</h2>
-              <p className="text-sm text-gray-500 mt-1">오늘 외국인이 가장 많이 산 종목</p>
-            </div>
-            <div className="divide-y divide-gray-200">
-              {!momentum || momentum.foreign_buying.length === 0 ? (
-                <div className="px-6 py-8 text-center text-gray-500">
-                  데이터 없음
-                </div>
-              ) : (
-                momentum.foreign_buying.map((stock, index) => (
-                  <Link
-                    key={stock.stock_code}
-                    href={`/stocks/${stock.stock_code}`}
-                    className="block px-6 py-3 hover:bg-amber-50 transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-bold text-gray-400">{index + 1}</span>
-                        <span className="font-medium text-gray-900">{stock.stock_name}</span>
-                      </div>
-                      <span className="text-sm font-bold text-green-600">
-                        {formatAmount(stock.amount)}
-                      </span>
-                    </div>
-                  </Link>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* 기관 순매수 */}
-          <div className="bg-white rounded-lg shadow border border-amber-100">
-            <div className="px-6 py-4 border-b border-amber-100">
-              <h2 className="text-xl font-bold text-gray-900">🏢 기관 순매수 TOP</h2>
-              <p className="text-sm text-gray-500 mt-1">오늘 기관이 가장 많이 산 종목</p>
-            </div>
-            <div className="divide-y divide-gray-200">
-              {!momentum || momentum.institution_buying.length === 0 ? (
-                <div className="px-6 py-8 text-center text-gray-500">
-                  데이터 없음
-                </div>
-              ) : (
-                momentum.institution_buying.map((stock, index) => (
-                  <Link
-                    key={stock.stock_code}
-                    href={`/stocks/${stock.stock_code}`}
-                    className="block px-6 py-3 hover:bg-amber-50 transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-bold text-gray-400">{index + 1}</span>
-                        <span className="font-medium text-gray-900">{stock.stock_name}</span>
-                      </div>
-                      <span className="text-sm font-bold text-green-600">
-                        {formatAmount(stock.amount)}
-                      </span>
-                    </div>
-                  </Link>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* AI 주목 종목 */}
-        <div className="bg-white rounded-lg shadow border border-amber-100 mb-8">
-          <div className="px-6 py-4 border-b border-amber-100">
-            <h2 className="text-xl font-bold text-gray-900">🤖 AI 주목 종목 TOP</h2>
-            <p className="text-sm text-gray-500 mt-1">최근 3일간 AI 시그널이 가장 많은 종목</p>
-          </div>
-          <div className="divide-y divide-gray-200">
-            {!momentum || momentum.sector_trends.length === 0 ? (
-              <div className="px-6 py-12 text-center text-gray-500">
-                데이터 없음
+      {/* Main Stats Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Top Gainers */}
+        <motion.div variants={item}>
+          <Card className="h-full border-emerald-500/20 bg-emerald-500/5">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <div className="space-y-1">
+                <CardTitle className="text-emerald-400 flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5" /> 급등 종목
+                </CardTitle>
+                <CardDescription>실시간 등락률 상위 5선</CardDescription>
               </div>
-            ) : (
-              momentum.sector_trends.map((sector, index) => (
-                <div key={sector.sector} className="px-6 py-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
+              <Activity className="w-5 h-5 text-emerald-500/30" />
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="space-y-4">
+                {momentum?.top_gainers.map((stock, i) => (
+                  <Link key={stock.stock_code} href={`/stocks/${stock.stock_code}`} className="group block">
+                    <div className="flex items-center justify-between group-hover:translate-x-1 transition-transform">
                       <div className="flex items-center gap-3">
-                        <span className="font-medium text-gray-900">{sector.sector}</span>
-                        {sector.sentiment === 'positive' ? (
-                          <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full font-medium">
-                            📈 긍정
-                          </span>
-                        ) : (
-                          <span className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-medium">
-                            📉 부정
-                          </span>
-                        )}
+                        <span className="text-emerald-500/50 font-mono text-sm">0{i + 1}</span>
+                        <div>
+                          <p className="font-semibold text-foreground group-hover:text-emerald-400 transition-colors">{stock.stock_name}</p>
+                          <p className="text-xs text-muted-foreground">{stock.current_price.toLocaleString()}원</p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-4 mt-2">
-                        <span className="text-sm text-green-600">
-                          긍정 {sector.positive_signals}건
-                        </span>
-                        <span className="text-sm text-red-600">
-                          부정 {sector.negative_signals}건
-                        </span>
-                        <span className="text-sm text-gray-500">
-                          총 {sector.total_signals}건
-                        </span>
+                      <div className="text-right">
+                        <p className="text-emerald-400 font-bold flex items-center gap-1">
+                          <ArrowUpRight className="w-3 h-3" />+{stock.change_rate}%
+                        </p>
                       </div>
                     </div>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Top Losers */}
+        <motion.div variants={item}>
+          <Card className="h-full border-rose-500/20 bg-rose-500/5">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <div className="space-y-1">
+                <CardTitle className="text-rose-400 flex items-center gap-2">
+                  <TrendingDown className="w-5 h-5" /> 급락 종목
+                </CardTitle>
+                <CardDescription>실시간 낙폭 과대 5선</CardDescription>
+              </div>
+              <Activity className="w-5 h-5 text-rose-500/30" />
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="space-y-4">
+                {momentum?.top_losers.map((stock, i) => (
+                  <Link key={stock.stock_code} href={`/stocks/${stock.stock_code}`} className="group block">
+                    <div className="flex items-center justify-between group-hover:translate-x-1 transition-transform">
+                      <div className="flex items-center gap-3">
+                        <span className="text-rose-500/50 font-mono text-sm">0{i + 1}</span>
+                        <div>
+                          <p className="font-semibold text-foreground group-hover:text-rose-400 transition-colors">{stock.stock_name}</p>
+                          <p className="text-xs text-muted-foreground">{stock.current_price.toLocaleString()}원</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-rose-400 font-bold flex items-center gap-1">
+                          <ArrowDownRight className="w-3 h-3" />{stock.change_rate}%
+                        </p>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* AI Focus Sectors */}
+        <motion.div variants={item}>
+          <Card className="h-full border-primary/20 bg-primary/5">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <div className="space-y-1">
+                <CardTitle className="text-primary flex items-center gap-2">
+                  <Bot className="w-5 h-5" /> AI 주목 섹터
+                </CardTitle>
+                <CardDescription>시그널 밀집도 기반 분석</CardDescription>
+              </div>
+              <Zap className="w-5 h-5 text-primary/30" />
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="space-y-5">
+                {momentum?.sector_trends.slice(0, 5).map((sector) => (
+                  <div key={sector.sector} className="group relative">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-semibold text-foreground">{sector.sector}</p>
+                      <Badge variant={sector.sentiment === 'positive' ? 'success' : 'destructive'} className="text-[10px]">
+                        {sector.sentiment === 'positive' ? 'BULLISH' : 'BEARISH'}
+                      </Badge>
+                    </div>
+                    <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(sector.positive_signals / (sector.total_signals || 1)) * 100}%` }}
+                        className="h-full bg-emerald-500"
+                      />
+                    </div>
+                    <div className="flex justify-between mt-1 pt-1 opacity-60">
+                      <span className="text-[10px] text-emerald-400">POS {sector.positive_signals}</span>
+                      <span className="text-[10px] text-rose-400">NEG {sector.negative_signals}</span>
+                    </div>
                   </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+
+      {/* Second Row: Investor Trends */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <motion.div variants={item}>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-cyan-400">
+                <Globe className="w-5 h-5" /> 외국인 순매수 TOP 5
+              </CardTitle>
+              <CardDescription>글로벌 자본이 유입되는 핵심 종목</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {momentum?.foreign_buying.map((stock) => (
+                  <Link key={stock.stock_code} href={`/stocks/${stock.stock_code}`} className="flex items-center justify-between p-3 rounded-lg hover:bg-white/5 transition-colors group">
+                    <span className="font-medium text-slate-300 group-hover:text-white">{stock.stock_name}</span>
+                    <span className="font-mono text-cyan-400 font-bold">{formatAmount(stock.amount)}</span>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div variants={item}>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-amber-400">
+                <Building2 className="w-5 h-5" /> 기관 순매수 TOP 5
+              </CardTitle>
+              <CardDescription>기관 투자자의 집중 매집 포착</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {momentum?.institution_buying.map((stock) => (
+                  <Link key={stock.stock_code} href={`/stocks/${stock.stock_code}`} className="flex items-center justify-between p-3 rounded-lg hover:bg-white/5 transition-colors group">
+                    <span className="font-medium text-slate-300 group-hover:text-white">{stock.stock_name}</span>
+                    <span className="font-mono text-amber-400 font-bold">{formatAmount(stock.amount)}</span>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+
+      {/* Quick Links / CTA */}
+      <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[
+          { href: "/predictions", title: "예측 이력", desc: "AI가 분석한 과거 기록과 신뢰도", icon: History },
+          { href: "/stocks", title: "종목 전체보기", desc: "전 종목 리스트 및 상세 데이터", icon: LineChart },
+          { href: "/models", title: "모델 성능 리포트", desc: "AI 모델별 수익률 및 가중치 확인", icon: Bot }
+        ].map((link, i) => (
+          <Link key={i} href={link.href}>
+            <Card className="hover:border-primary/50 transition-all group overflow-hidden relative">
+              <div className="absolute -right-4 -top-4 w-20 h-20 bg-primary/5 rounded-full group-hover:scale-150 transition-transform" />
+              <CardHeader>
+                <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center mb-2">
+                  <link.icon className="w-6 h-6 text-primary" />
                 </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* 주요 기능 안내 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Link
-            href="/predictions"
-            className="bg-white rounded-lg shadow border border-amber-100 p-6 hover:shadow-lg hover:border-amber-200 transition"
-          >
-            <div className="text-3xl mb-3">📋</div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">예측 이력</h3>
-            <p className="text-sm text-gray-600">
-              AI가 분석한 모든 종목 예측 기록을 확인하세요
-            </p>
+                <CardTitle className="text-xl group-hover:text-primary transition-colors">{link.title}</CardTitle>
+                <CardDescription>{link.desc}</CardDescription>
+              </CardHeader>
+              <div className="px-6 pb-6 text-right">
+                <Button variant="ghost" size="sm" className="group-hover:translate-x-1 transition-transform p-0 text-primary">
+                  바로가기 <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+            </Card>
           </Link>
-
-          <Link
-            href="/stocks"
-            className="bg-white rounded-lg shadow border border-amber-100 p-6 hover:shadow-lg hover:border-amber-200 transition"
-          >
-            <div className="text-3xl mb-3">📊</div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">종목 분석</h3>
-            <p className="text-sm text-gray-600">
-              종목별 뉴스와 AI 투자 의견을 상세히 확인하세요
-            </p>
-          </Link>
-
-          <Link
-            href="/admin/dashboard"
-            className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition border-2 border-amber-200 hover:border-amber-300"
-          >
-            <div className="text-3xl mb-3">⚙️</div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">관리자 대시보드</h3>
-            <p className="text-sm text-gray-600">
-              시스템 통계와 크롤러 상태를 모니터링하세요
-            </p>
-          </Link>
-        </div>
-      </main>
-    </div>
+        ))}
+      </motion.div>
+    </motion.div>
   );
 }

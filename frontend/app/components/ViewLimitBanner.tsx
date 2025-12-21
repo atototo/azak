@@ -21,7 +21,7 @@ export default function ViewLimitBanner() {
   if (isLimitReached) {
     return (
       <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:pl-0 pl-14">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <Coffee className="w-5 h-5" />
@@ -54,7 +54,7 @@ export default function ViewLimitBanner() {
   // 남은 조회 횟수 표시
   return (
     <div className="bg-amber-50 border-b border-amber-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:pl-0 pl-14">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2 text-amber-800">
             <Eye className="w-4 h-4" />

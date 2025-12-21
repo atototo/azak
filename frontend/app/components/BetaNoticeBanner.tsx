@@ -32,7 +32,7 @@ export default function BetaNoticeBanner() {
 
   return (
     <div className="bg-blue-50 border-b border-blue-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:pl-0 pl-14">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-blue-700">
             <FlaskConical className="w-4 h-4 flex-shrink-0" />

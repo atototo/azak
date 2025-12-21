@@ -1,57 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Search,
+  Filter,
+  History,
+  ChevronLeft,
+  ChevronRight,
+  MessageSquare,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+  Bell,
+  Cookie
+} from "lucide-react";
 import { format } from "date-fns";
 import NewsImpact from "../components/NewsImpact";
-
-interface PriceChange {
-  day1?: number | null;
-  day2?: number | null;
-  day3?: number | null;
-  day5?: number | null;
-  day10?: number | null;
-  day20?: number | null;
-}
-
-interface ConfidenceBreakdown {
-  similar_news_quality?: number | null;
-  pattern_consistency?: number | null;
-  disclosure_impact?: number | null;
-  explanation?: string | null;
-}
-
-interface PatternAnalysis {
-  avg_1d?: number | null;
-  avg_2d?: number | null;
-  avg_3d?: number | null;
-  avg_5d?: number | null;
-  avg_10d?: number | null;
-  avg_20d?: number | null;
-  max_1d?: number | null;
-  min_1d?: number | null;
-  count?: number | null;
-}
-
-interface PredictionDetail {
-  // Epic 3: New impact analysis fields
-  sentiment_direction?: string | null;
-  sentiment_score?: number | null;
-  impact_level?: string | null;
-  relevance_score?: number | null;
-  urgency_level?: string | null;
-  impact_analysis?: string | null;
-  reasoning?: string | null;
-  // Deprecated fields (backward compatibility)
-  prediction?: string;
-  confidence?: number;
-  short_term?: string;
-  medium_term?: string;
-  long_term?: string;
-  confidence_breakdown?: ConfidenceBreakdown | null;
-  pattern_analysis?: PatternAnalysis | null;
-  model?: string;
-  timestamp?: string;
-}
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 interface News {
   id: number;
@@ -64,8 +36,8 @@ interface News {
   stock_name: string | null;
   prediction_direction: string | null;
   prediction_confidence: number | null;
-  prediction_detail?: PredictionDetail | null;
-  prediction?: PredictionDetail | null; // Epic 3: Full prediction data
+  prediction_detail?: any | null;
+  prediction?: any | null;
 }
 
 interface NewsResponse {
@@ -85,9 +57,10 @@ export default function PredictionsPage() {
   const [notifiedFilter, setNotifiedFilter] = useState<string>("all");
 
   useEffect(() => {
+    setLoading(true);
     const params = new URLSearchParams({
       page: page.toString(),
-      limit: "20",
+      limit: "15",
       sort_by: "created_at",
       sort_order: "desc",
     });
@@ -110,189 +83,198 @@ export default function PredictionsPage() {
       });
   }, [page, search, stockFilter, notifiedFilter]);
 
-  if (loading) {
+  if (loading && !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Loading...</div>
+      <div className="space-y-8">
+        <Skeleton className="h-20 w-1/3" />
+        <Skeleton className="h-40 w-full" />
+        <div className="space-y-4">
+          {[...Array(5)].map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-xl" />
+          ))}
+        </div>
       </div>
     );
   }
 
-  const getDirectionBadge = (direction: string | null) => {
-    if (!direction) return null;
-    const colors = {
-      up: "bg-green-100 text-green-800",
-      down: "bg-red-100 text-red-800",
-      hold: "bg-gray-100 text-gray-800",
-    };
-    const labels = {
-      up: "📈 상승",
-      down: "📉 하락",
-      hold: "➡️ 유지",
-    };
-    return (
-      <span className={`px-2 py-1 rounded text-xs font-medium ${colors[direction as keyof typeof colors]}`}>
-        {labels[direction as keyof typeof labels]}
-      </span>
-    );
-  };
-
   return (
-    <div className="min-h-screen">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">예측 이력</h1>
-          <p className="text-gray-600 mt-1">뉴스 기반 주가 예측 결과를 확인하세요</p>
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-4xl font-extrabold font-heading text-white tracking-tight">
+            예측 <span className="gold-gradient bg-clip-text text-transparent">히스토리</span>
+          </h1>
+          <p className="text-muted-foreground mt-2 text-lg">AI가 뉴스 실시간 분석을 통해 예측한 모든 데이터입니다.</p>
         </div>
+        <div className="text-right">
+          <Badge variant="outline" className="text-slate-500 font-mono text-[10px] tracking-widest uppercase">
+            Total {data?.total || 0} Records
+          </Badge>
+        </div>
+      </div>
 
-        {/* Filters */}
-        <div className="bg-white rounded-lg shadow p-4 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                검색
-              </label>
-              <input
-                type="text"
-                placeholder="제목으로 검색..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+      {/* Modern Filter Card */}
+      <Card className="bg-white/5 border-white/5 shadow-2xl overflow-hidden relative">
+        <div className="absolute top-0 right-0 p-4 opacity-5">
+          <Filter className="w-20 h-20" />
+        </div>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <div className="md:col-span-5 space-y-2">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Search Keywords</label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Input
+                  placeholder="제목 또는 내용 검색..."
+                  className="pl-10 bg-white/5 border-white/10"
+                  value={search}
+                  onChange={e => { setSearch(e.target.value); setPage(1); }}
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                종목 코드
-              </label>
-              <input
-                type="text"
-                placeholder="예: 005930"
+
+            <div className="md:col-span-3 space-y-2">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Stock Code</label>
+              <Input
+                placeholder="Ex. 005930"
+                className="bg-white/5 border-white/10"
                 value={stockFilter}
-                onChange={(e) => {
-                  setStockFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={e => { setStockFilter(e.target.value); setPage(1); }}
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                알림 여부
-              </label>
-              <select
-                value={notifiedFilter}
-                onChange={(e) => {
-                  setNotifiedFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="all">전체</option>
-                <option value="yes">알림 발송됨</option>
-                <option value="no">알림 미발송</option>
-              </select>
+
+            <div className="md:col-span-4 space-y-2">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Status Filter</label>
+              <div className="flex gap-2">
+                {['all', 'yes', 'no'].map((val) => (
+                  <Button
+                    key={val}
+                    variant={notifiedFilter === val ? "default" : "outline"}
+                    size="sm"
+                    className={cn(
+                      "flex-1 text-[10px] font-bold uppercase",
+                      notifiedFilter === val && "gold-gradient text-slate-900 border-none"
+                    )}
+                    onClick={() => { setNotifiedFilter(val); setPage(1); }}
+                  >
+                    {val === 'all' ? 'All' : val === 'yes' ? 'Notified' : 'Untracked'}
+                  </Button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* News List */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="divide-y divide-gray-200">
-            {data?.items.map((news) => (
-              <div key={news.id} className="transition">
-                <div className="p-6 hover:bg-gray-50">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        {news.notified && (
-                          <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
-                            ✅ 알림 발송
-                          </span>
-                        )}
-                        {news.stock_code && (
-                          <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs font-medium">
+      {/* Results Feed */}
+      <div className="space-y-6">
+        <AnimatePresence mode="popLayout">
+          {data?.items.map((news, i) => (
+            <motion.div
+              key={news.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ delay: i * 0.02 }}
+            >
+              <Card className="group border-white/5 bg-slate-900/50 hover:bg-slate-900 hover:border-primary/30 transition-all shadow-xl">
+                <div className="p-6">
+                  <div className="flex flex-col md:flex-row gap-6">
+                    {/* Left: Metadata */}
+                    <div className="md:w-48 space-y-3 flex flex-col items-start md:items-end md:text-right flex-shrink-0">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="border-white/10 bg-white/5 text-[10px]">{news.source}</Badge>
+                        {news.notified && <Badge variant="info" className="text-[9px] uppercase"><Bell className="w-2 h-2 mr-1" /> Alert</Badge>}
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-500 font-mono">
+                        {format(new Date(news.created_at), "yyyy.MM.dd HH:mm")}
+                      </p>
+                      {news.stock_code && (
+                        <Link href={`/stocks/${news.stock_code}`}>
+                          <Badge variant="premium" className="font-bold cursor-pointer hover:scale-105 transition-transform">
                             {news.stock_name || news.stock_code}
-                          </span>
-                        )}
-                        {getDirectionBadge(news.prediction_direction)}
-                      </div>
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">
-                        {news.stock_code ? (
-                          <a
-                            href={`/stocks/${news.stock_code}`}
-                            className="hover:text-blue-600 transition"
-                          >
-                            {news.title}
-                          </a>
-                        ) : (
-                          <span>{news.title}</span>
-                        )}
-                      </h3>
-                      <div className="flex items-center gap-4 text-sm text-gray-500 mb-3">
-                        <span>📰 {news.source}</span>
-                        <span>🕐 {format(new Date(news.created_at), "yyyy-MM-dd HH:mm")}</span>
-                      </div>
-
-                      {/* Epic 5: News Impact Display */}
-                      {(news.prediction || news.prediction_detail) && (
-                        <div className="mt-4">
-                          <NewsImpact prediction={news.prediction || news.prediction_detail} />
-                        </div>
+                          </Badge>
+                        </Link>
                       )}
                     </div>
-                    {news.stock_code && (
-                      <a
-                        href={`/stocks/${news.stock_code}`}
-                        className="ml-4 px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-100 transition"
-                      >
-                        종목 상세
-                      </a>
-                    )}
+
+                    {/* Right: Content & Detail */}
+                    <div className="flex-1 space-y-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <h3 className="text-xl font-bold text-white group-hover:text-primary transition-colors leading-snug">
+                          {news.title}
+                        </h3>
+                        <div className="flex-shrink-0">
+                          {news.prediction_direction === 'up' && <ArrowUpRight className="w-6 h-6 text-rose-500" />}
+                          {news.prediction_direction === 'down' && <ArrowDownRight className="w-6 h-6 text-blue-500" />}
+                          {news.prediction_direction === 'hold' && <Minus className="w-6 h-6 text-slate-500" />}
+                        </div>
+                      </div>
+
+                      {(news.prediction || news.prediction_detail) && (
+                        <NewsImpact prediction={news.prediction || news.prediction_detail} />
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              </Card>
+            </motion.div>
+          ))}
+        </AnimatePresence>
 
-          {data?.items.length === 0 && (
-            <div className="p-12 text-center text-gray-500">
-              <p className="text-lg">조건에 맞는 뉴스가 없습니다</p>
-            </div>
-          )}
-        </div>
-
-        {/* Pagination */}
-        {data && data.pages > 1 && (
-          <div className="mt-6 flex items-center justify-between">
-            <div className="text-sm text-gray-700">
-              전체 {data.total}개 중 {(page - 1) * data.limit + 1}-
-              {Math.min(page * data.limit, data.total)}개 표시
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                이전
-              </button>
-              <span className="px-4 py-2 text-sm text-gray-700">
-                {page} / {data.pages}
-              </span>
-              <button
-                onClick={() => setPage((p) => Math.min(data.pages, p + 1))}
-                disabled={page === data.pages}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                다음
-              </button>
-            </div>
+        {data?.items.length === 0 && (
+          <div className="p-20 text-center rounded-3xl border border-dashed border-white/10 bg-white/5">
+            <History className="w-12 h-12 text-slate-700 mx-auto mb-4" />
+            <p className="text-slate-400 text-lg font-medium">조회된 예측 데이터가 없습니다.</p>
           </div>
         )}
-      </main>
+      </div>
+
+      {/* Premium Pagination */}
+      {data && data.pages > 1 && (
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-4 border-t border-white/5">
+          <p className="text-xs text-muted-foreground font-medium">
+            Page {page} of {data.pages} <span className="mx-2 opacity-20">|</span> Total {data.total} Items
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page === 1}
+              onClick={() => { setPage(p => Math.max(1, p - 1)); window.scrollTo(0, 0); }}
+              className="border-white/10 bg-white/5"
+            >
+              <ChevronLeft className="w-4 h-4 mr-2" /> Previous
+            </Button>
+            <div className="flex gap-1">
+              {[...Array(Math.min(5, data.pages))].map((_, i) => {
+                const p = i + 1;
+                return (
+                  <Button
+                    key={p}
+                    variant={page === p ? "default" : "ghost"}
+                    size="sm"
+                    className={cn("w-8 h-8 p-0", page === p ? "gold-gradient text-slate-900 border-none" : "text-slate-500")}
+                    onClick={() => { setPage(p); window.scrollTo(0, 0); }}
+                  >
+                    {p}
+                  </Button>
+                );
+              })}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page === data.pages}
+              onClick={() => { setPage(p => Math.min(data.pages, p + 1)); window.scrollTo(0, 0); }}
+              className="border-white/10 bg-white/5"
+            >
+              Next <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

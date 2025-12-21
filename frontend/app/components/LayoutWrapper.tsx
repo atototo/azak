@@ -2,59 +2,64 @@
 
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/app/contexts/AuthContext";
-import Navigation from "./Navigation";
+import Sidebar from "./Sidebar";
 import BetaNoticeBanner from "./BetaNoticeBanner";
 import PredictionStatusBanner from "./PredictionStatusBanner";
 import ViewLimitBanner from "./ViewLimitBanner";
 import Footer from "./Footer";
+import { cn } from "@/lib/utils";
 
-/**
- * 레이아웃 래퍼 컴포넌트
- *
- * 인증 상태와 현재 경로에 따라 네비게이션과 배너를 조건부로 렌더링합니다.
- * 퍼블릭 페이지(대시보드, 종목)에서는 비로그인 사용자도 네비게이션을 볼 수 있습니다.
- */
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { loading, isAuthenticated } = useAuth();
 
-  // 로그인 페이지와 프리뷰 페이지에서는 네비게이션과 배너를 숨김
   const isLoginPage = pathname === "/login";
   const isPreviewPage = pathname.startsWith("/preview/");
 
-  // 퍼블릭 페이지 (로그인 없이도 접근 가능)
+  // Public pages
   const isPublicPage =
     pathname === "/" ||
     pathname === "/stocks" ||
     pathname.startsWith("/stocks/");
 
-  // 네비게이션 표시 조건: 로그인 페이지/프리뷰 페이지가 아니고, (로그인됨 OR 퍼블릭 페이지)
-  const shouldShowNavigation = !isLoginPage && !isPreviewPage && (isAuthenticated || isPublicPage);
+  const shouldShowSidebar = !isLoginPage && !isPreviewPage && (isAuthenticated || isPublicPage);
 
-  // 로딩 중에는 스피너 표시
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
-          <p className="mt-4 text-gray-400">로딩 중...</p>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center">
+          <div className="w-16 h-16 rounded-full border-4 border-primary border-t-transparent animate-spin"></div>
+          <p className="mt-6 text-lg font-medium text-muted-foreground animate-pulse">AZAK 로딩 중...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <>
-      {shouldShowNavigation && (
-        <>
-          <Navigation />
-          <BetaNoticeBanner />
-          <PredictionStatusBanner />
-          <ViewLimitBanner />
-        </>
-      )}
-      {children}
-      <Footer />
-    </>
+    <div className="flex min-h-screen bg-background text-foreground">
+      {shouldShowSidebar && <Sidebar />}
+
+      <main className={cn(
+        "flex-1 flex flex-col min-w-0 transition-all duration-300",
+        shouldShowSidebar ? "md:ml-0" : ""
+      )}>
+        {shouldShowSidebar && (
+          <div className="w-full">
+            <BetaNoticeBanner />
+            <PredictionStatusBanner />
+            <ViewLimitBanner />
+          </div>
+        )}
+
+        <div className={cn(
+          "flex-1 w-full max-w-[1600px] mx-auto",
+          !isLoginPage && !isPreviewPage ? "p-4 md:p-8" : ""
+        )}>
+          {children}
+        </div>
+
+        {!isPreviewPage && <Footer />}
+      </main>
+    </div>
   );
 }
