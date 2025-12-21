@@ -419,6 +419,29 @@ class TokenManager:
             logger.error(f"❌ Token 발급 실패: {e}")
             raise
 
+    async def invalidate_token(self):
+        """
+        토큰 무효화 (DB에서 삭제)
+
+        KIS 서버에서 토큰 만료 에러(EGW00123) 발생 시 호출하여
+        DB의 토큰을 삭제하고 다음 요청 시 새로 발급받도록 함
+        """
+        try:
+            db = SessionLocal()
+            try:
+                deleted = db.query(KISToken).filter(
+                    KISToken.token_type == self.TOKEN_TYPE
+                ).delete()
+                db.commit()
+
+                if deleted:
+                    logger.info("🗑️ 만료된 토큰 무효화 완료 - 다음 요청 시 새로 발급됩니다")
+
+            finally:
+                db.close()
+        except Exception as e:
+            logger.error(f"❌ 토큰 무효화 실패: {e}")
+
 
 class KISClient:
     """KIS API Client"""
@@ -573,6 +596,16 @@ class KISClient:
             except Exception as e:
                 error_type = type(e).__name__
                 error_msg = str(e) if str(e) else repr(e)
+
+                # 토큰 만료 에러 감지 (EGW00123)
+                if "EGW00123" in error_msg:
+                    logger.warning("⚠️ 토큰 만료 에러 감지 - 토큰 갱신 후 재시도합니다")
+                    await self.token_manager.invalidate_token()
+                    # 새 토큰으로 헤더 업데이트
+                    access_token = await self.token_manager.get_access_token()
+                    headers["authorization"] = f"Bearer {access_token}"
+                    # 즉시 재시도 (대기 없이)
+                    continue
 
                 if attempt == max_retries - 1:
                     # 최종 실패
