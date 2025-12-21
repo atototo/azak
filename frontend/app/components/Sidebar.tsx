@@ -52,10 +52,10 @@ export default function Sidebar({ className }: SidebarProps) {
 
     const filteredNav = navigation.filter(item => item.roles.includes(user?.role || "user"));
 
-    const SidebarContent = () => (
+    const SidebarContent = ({ onItemClick }: { onItemClick?: () => void }) => (
         <div className="flex flex-col h-full">
             <div className="flex items-center justify-between p-4 mb-4">
-                <Link href="/" className="flex items-center gap-2 overflow-hidden">
+                <Link href="/" className="flex items-center gap-2 overflow-hidden" onClick={onItemClick}>
                     <div className="flex-shrink-0 w-8 h-8 rounded-lg gold-gradient flex items-center justify-center shadow-lg">
                         <Cookie className="w-5 h-5 text-indigo-950" />
                     </div>
@@ -83,7 +83,7 @@ export default function Sidebar({ className }: SidebarProps) {
                 {filteredNav.map((item) => {
                     const isActive = pathname === item.href;
                     return (
-                        <Link key={item.name} href={item.href}>
+                        <Link key={item.name} href={item.href} onClick={onItemClick}>
                             <span className={cn(
                                 "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200",
                                 isActive
@@ -115,7 +115,7 @@ export default function Sidebar({ className }: SidebarProps) {
                 {isAdmin && adminNavigation.map((item) => {
                     const isActive = pathname === item.href;
                     return (
-                        <Link key={item.name} href={item.href}>
+                        <Link key={item.name} href={item.href} onClick={onItemClick}>
                             <span className={cn(
                                 "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200",
                                 isActive
@@ -155,7 +155,7 @@ export default function Sidebar({ className }: SidebarProps) {
                         )}
                     </div>
                 ) : (
-                    <Link href="/login" className="w-full">
+                    <Link href="/login" className="w-full" onClick={onItemClick}>
                         <Button variant="outline" className="w-full justify-start gap-3">
                             <LogOut className="w-4 h-4" />
                             {!isCollapsed && <span>로그인</span>}
@@ -203,7 +203,7 @@ export default function Sidebar({ className }: SidebarProps) {
                                     <X className="w-5 h-5 text-muted-foreground" />
                                 </Button>
                             </div>
-                            <SidebarContent />
+                            <SidebarContent onItemClick={() => setMobileOpen(false)} />
                         </motion.aside>
                     </>
                 )}
