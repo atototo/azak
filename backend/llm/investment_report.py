@@ -448,72 +448,76 @@ class InvestmentReportGenerator:
         kis_data = data.get("kis_market_data", {})
 
         prompt = f"""
-당신은 {stock_info['name']}({stock_info['code']})에 대한 **데일리 투자 리포트**를 작성합니다.
+당신은 {stock_info['name']}({stock_info['code']})에 대한 **전문 데일리 투자 리포트**를 작성하는 베테랑 애널리스트입니다.
+최신 시장 데이터와 AI 분석 결과를 통합하여, 투자자가 **10초 이내에 핵심 결론을 파악할 수 있도록** 임팩트 있게 작성하세요.
 
-## 현재 상황 ({time_ctx['today']})
-- 현재가: {stock_info['current_price']:,}원 (전일 대비 {stock_info['change_rate']:+.2f}%) {f"" if stock_info['current_price'] else "현재가 정보 없음"}
-- 분석 기간: {time_ctx['analysis_period']}
-- 분석된 시장 동향: 총 {stats['total_predictions']}건
+## 1. 현재 상황 ({time_ctx['today']})
+- 현재가: {stock_info['current_price']:,}원 (전일 대비 {stock_info['change_rate']:+.2f}%)
+- 분석 데이터: 총 {stats['total_predictions']}건의 시장 동향 분석 포함
 
-## 📊 한국투자증권 실시간 시장 데이터
+## 2. 📊 시장 데이터 요약
 {self._format_kis_market_data(kis_data) if kis_data else "실시간 시장 데이터 없음"}
 
-## 시장 동향 영향도 분석 요약
-- 감성 분포: 긍정 {stats['sentiment_distribution']['positive']}건, 부정 {stats['sentiment_distribution']['negative']}건, 중립 {stats['sentiment_distribution']['neutral']}건
-- 영향도 분포: 높음 {stats['impact_distribution']['high']}건, 중간 {stats['impact_distribution']['medium']}건, 낮음 {stats['impact_distribution']['low']}건
-- 평균 감성 점수: {stats['avg_sentiment_score']:.2f} (범위: -1.0 ~ 1.0, 양수=긍정)
-- 평균 관련성: {stats['avg_relevance_score']:.2f} (범위: 0.0 ~ 1.0)
-
-## 과거 패턴 분석 (유사 시장 동향 기반 평균 변동률)
-- T+1일: {f"{stats['pattern_analysis_avg']['avg_1d']:+.1f}%" if stats['pattern_analysis_avg']['avg_1d'] is not None else 'N/A'}
-- T+3일: {f"{stats['pattern_analysis_avg']['avg_3d']:+.1f}%" if stats['pattern_analysis_avg']['avg_3d'] is not None else 'N/A'}
-- T+5일: {f"{stats['pattern_analysis_avg']['avg_5d']:+.1f}%" if stats['pattern_analysis_avg']['avg_5d'] is not None else 'N/A'}
-- T+10일: {f"{stats['pattern_analysis_avg']['avg_10d']:+.1f}%" if stats['pattern_analysis_avg']['avg_10d'] is not None else 'N/A'}
-- T+20일: {f"{stats['pattern_analysis_avg']['avg_20d']:+.1f}%" if stats['pattern_analysis_avg']['avg_20d'] is not None else 'N/A'}
-
-{self._format_technical_indicators(technical) if technical else ""}
-
-## 최근 주요 AI 분석 ({len(recent_news)}건)
-{self._format_recent_news(recent_news)}
+## 3. 기술적 지표 및 패턴
+{self._format_technical_indicators(technical) if technical else "기술적 지표 없음"}
+- 패턴 분석 결과 (T+n일 기대 수익률):
+  - 1일: {f"{stats['pattern_analysis_avg']['avg_1d']:+.1f}%" if stats['pattern_analysis_avg']['avg_1d'] is not None else 'N/A'}, 5일: {f"{stats['pattern_analysis_avg']['avg_5d']:+.1f}%" if stats['pattern_analysis_avg']['avg_5d'] is not None else 'N/A'}
 
 ---
 
-위 정보를 바탕으로 **투자자 관점**에서 다음 형식의 JSON으로 응답하세요:
+## 4. 응답 가이드라인 (중요)
+1. **모바일 가독성 최적화**: 모든 설명은 단문 중심으로 결론부터 제시하세요.
+2. **수치 강조**: 모든 수치, 수익률, 목표가는 반드시 **굵게(Bold)** 표시하세요. (예: **72,000원**, **+5.2%**)
+3. **전문성 유지**: 텍스트 설명 내부에 무분별한 이모지 사용을 금지하고, 신뢰감 있는 애널리스트 톤을 유지하세요.
+4. **구조화된 JSON**: 아래 형식을 엄격히 준수하여 응답하세요.
 
+응답 형식 (JSON):
 ```json
 {{
-  "overall_summary": "현재 시점에서 이 종목에 대한 전체적인 판단 (2-3문장, 핵심만)",
-  "short_term_scenario": "단기 투자자(1일~1주) 관점: 구체적 목표가와 손절가, 진입/청산 전략",
-  "medium_term_scenario": "중기 투자자(1주~1개월) 관점: 구체적 목표가와 전략, 예상 수익률",
-  "long_term_scenario": "장기 투자자(1개월 이상) 관점: 목표가와 보유 전략, 분할 매수/매도 계획",
-  "risk_factors": ["리스크 요인 1 (구체적)", "리스크 요인 2", "리스크 요인 3"],
-  "opportunity_factors": ["기회 요인 1 (구체적)", "기회 요인 2", "기회 요인 3"],
-  "recommendation": "최종 추천: 명확한 액션(매수/관망/매도) + 간결한 이유 (1-2문장)",
+  "overall_summary": {{
+    "headline": "한 줄 핵심 결론 (15자 이내)",
+    "signal": "매수 | 관망 | 매도",
+    "key_points": [
+      "- 주요 수급/차트/재무 포인트 1 (강조 포함)",
+      "- 주요 수급/차트/재무 포인트 2",
+      "- 주요 수급/차트/재무 포인트 3"
+    ]
+  }},
+  "short_term_scenario": {{
+    "outlook": "상승 | 하락 | 횡보",
+    "confidence": "높음 | 중간 | 낮음",
+    "action": "구체적인 진입/대응 전략 (단문)",
+    "target": "**00,000원**",
+    "stop_loss": "**00,000원**"
+  }},
+  "medium_term_scenario": {{
+    "outlook": "상승 | 하락 | 횡보",
+    "action": "중기 목표가 및 전략",
+    "target": "**00,000원**"
+  }},
+  "long_term_scenario": {{
+    "outlook": "상승 | 하락 | 횡보",
+    "action": "장기 비중 조절 및 가치 투자 포인트"
+  }},
+  "risk_factors": [
+    "- ⚠️ **위험 요인 1**: 구체적 수치 포함한 리스크",
+    "- ⚠️ **위험 요인 2**: 차트상 지지선 이탈 가능성 등"
+  ],
+  "opportunity_factors": [
+    "- ✨ **기회 요인 1**: 수급 유입 또는 실적 개선",
+    "- ✨ **기회 요인 2**: 저평가 구간 또는 호재 공시"
+  ],
+  "recommendation": "**최종 의견**: 명확한 액션 + 근거 요약 (1문장)",
   "price_targets": {{
     "base_price": {stock_info['current_price']},
-    "short_term_target": 숫자만 (목표가),
-    "short_term_support": 숫자만 (손절가),
-    "medium_term_target": 숫자만 (목표가),
-    "medium_term_support": 숫자만 (손절가),
-    "long_term_target": 숫자만 (목표가)
+    "short_term_target": 숫자만,
+    "short_term_support": 숫자만,
+    "medium_term_target": 숫자만,
+    "medium_term_support": 숫자만,
+    "long_term_target": 숫자만
   }}
 }}
 ```
-
-**중요 지침**:
-1. **한국투자증권 실시간 데이터 우선 활용**: 호가, 투자자 매매동향, PER/PBR 등 실제 시장 데이터를 최우선으로 분석
-2. **시장 동향 영향도를 가격 예측에 반영**: 긍정 동향 많으면 상승, 부정 동향 많으면 하락 예상
-3. **기술적 지표와 결합**: 단순히 시장 동향만이 아닌, 기술적 분석도 함께 고려
-4. **투자자 동향 반영**: 외국인/기관/개인의 매매 패턴을 투자 전략에 반영
-5. **호가 압력 분석**: 매수/매도 잔량 비율로 단기 방향성 예측
-6. 구체적인 **수치와 기간**을 명시 (목표가, 손절가, 예상 수익률)
-7. 투자자가 **오늘 결정**을 내릴 수 있도록 작성
-8. 리스크와 기회는 각각 **최대 3개**까지만
-9. **간결하고 명확**하게 (불필요한 수식어 제거)
-
-**⚠️ 출력 시 금지 용어**:
-- "뉴스", "언론", "기사", "언론사" 등의 용어 사용 금지
-- 대신 "시장 동향", "시장 정보", "공시 정보", "시장 분석", "동향 자료" 등 중립적 표현 사용
 """
         return prompt.strip()
 
@@ -1021,6 +1025,7 @@ def build_adaptive_analysis_prompt(context: Dict[str, Any]) -> str:
 7. **리스크와 기회는 각각 최대 3개**까지만
 8. **간결하고 명확하게** (불필요한 수식어 제거)
 9. **누락 데이터 처리**: limitations에 명시하고, 가용 데이터만으로 최선의 분석 제공
+10. **이모지 최소화**: 텍스트 설명 내부에 무분별한 이모지 사용을 금지하고, 전문적인 분석가 톤을 유지하세요.
 
 **⚠️ 출력 시 금지 용어**:
 - "뉴스", "언론", "기사", "언론사" 등의 용어 사용 금지
@@ -1197,17 +1202,48 @@ def build_unified_prompt(context: Dict[str, Any]) -> str:
 
 ---
 
-위 데이터를 바탕으로 **투자자 관점**에서 다음 형식의 JSON으로 응답하세요:
+## 4. 응답 가이드라인 (중요)
+1. **모바일 가독성 최적화**: 모든 설명은 단문 중심으로 결론부터 제시하세요.
+2. **수치 강조**: 모든 수치, 수익률, 목표가는 반드시 **굵게(Bold)** 표시하세요. (예: **72,000원**, **+5.2%**)
+3. **전문성 유지**: 텍스트 설명 내부에 무분별한 이모지 사용을 금지하고, 신뢰감 있는 애널리스트 톤을 유지하세요.
+4. **구조화된 JSON**: 아래 형식을 엄격히 준수하여 응답하세요. `overall_summary`와 Scenarios는 반드시 객체(Object) 형식으로 응답해야 합니다.
 
+응답 형식 (JSON):
 ```json
 {{
-  "overall_summary": "현재 시점에서 이 종목에 대한 전체적인 판단 (2-3문장, 핵심만)",
-  "short_term_scenario": "단기 투자자(1일~1주) 관점: 재무비율 최근 분기 실적, 현재 주가 수준, 투자자 수급(있으면), AI 예측 트렌드(있으면) 기반 구체적 매매 전략. 목표가/손절가 명시.",
-  "medium_term_scenario": "중기 투자자(1주~1개월) 관점: 최근 3개 분기 재무 추이, 업종 위치, 기술적 지표(있으면), AI 예측 패턴(있으면) 기반 전략. 구체적 목표가와 예상 수익률.",
-  "long_term_scenario": "장기 투자자(1개월 이상) 관점: 연간 ROE/EPS 추이, 산업 전망, 시장 동향 기반 이벤트 분석. 펀더멘털 중심 장기 보유 전략.",
-  "risk_factors": ["리스크 요인 1 (구체적)", "리스크 요인 2", "리스크 요인 3"],
-  "opportunity_factors": ["기회 요인 1 (구체적)", "기회 요인 2", "기회 요인 3"],
-  "recommendation": "최종 추천: 명확한 액션(매수/관망/매도) + 간결한 이유 (1-2문장)",
+  "overall_summary": {{
+    "headline": "한 줄 핵심 결론 (15자 이내, 이모지 제외)",
+    "signal": "강력 매수 | 매수 | 관망 | 주의 | 매도",
+    "key_points": [
+      "첫 번째 핵심 포인트 (굵게 강조 포함)",
+      "두 번째 핵심 포인트 (짧고 강렬하게)",
+      "세 번째 핵심 포인트 (요약된 근거)"
+    ]
+  }},
+  "short_term_scenario": {{
+    "outlook": "상승 | 하락 | 횡보",
+    "confidence": "높음 | 중간 | 낮음",
+    "action": "단기 진입/대응 전략 (1-2문장)",
+    "target": "**00,000원**"
+  }},
+  "medium_term_scenario": {{
+    "outlook": "상승 | 하락 | 횡보",
+    "action": "중기 목표가 및 비중 조절 전략",
+    "target": "**00,000원**"
+  }},
+  "long_term_scenario": {{
+    "outlook": "상승 | 하락 | 횡보",
+    "action": "장기 가치 투자 포인트 및 비중 전략"
+  }},
+  "risk_factors": [
+    "위험 요인 1: 구체적 수치 포함한 리스크",
+    "위험 요인 2: 차트상 지지선 이탈 가능성 등"
+  ],
+  "opportunity_factors": [
+    "기회 요인 1: 수급 유입 또는 실적 개선",
+    "기회 요인 2: 저평가 구간 또는 호재 공시"
+  ],
+  "recommendation": "**최종 의견**: 명확한 액션 + 근거 요약 (1문장)",
   "price_targets": {{
     "base_price": {base_price if base_price else 'null'},
     "short_term_target": 숫자만 (목표가),
@@ -1216,23 +1252,20 @@ def build_unified_prompt(context: Dict[str, Any]) -> str:
     "medium_term_support": 숫자만 (손절가),
     "long_term_target": 숫자만 (목표가)
   }},
-  "confidence_level": "high/medium/low 중 하나 (가용 데이터 완전도에 따라)",
-  "limitations": ["분석의 한계점 1 (누락된 데이터 명시)", "한계점 2"]
+  "confidence_level": "high/medium/low",
+  "limitations": ["데이터 부족 항목 등"],
+  "data_sources_used": ["분석에 활용된 소스 목록"]
 }}
 ```
 
 **중요 지침**:
 1. **재무비율 우선 활용**: ROE, EPS, 부채비율 추이를 핵심 지표로 분석
 2. **투자자 수급 반영**: 외국인/기관 순매수 패턴을 투자 전략에 반영 (데이터 있을 시)
-3. **AI 예측 트렌드 활용**: 긍정/부정 비율과 고영향 예측을 단기/중기 전략에 반영 (데이터 있을 시)
-4. **시장 동향 영향도 고려**: 최근 시장 동향의 감성/영향도를 sentiment에 반영 (데이터 있을 시)
-5. **기술적 지표 결합**: 이동평균, RSI 등 기술적 분석 활용 (데이터 있을 시)
-6. **구체적인 수치와 기간 명시**: 목표가, 손절가, 예상 수익률을 숫자로 제시
-7. **현실적 목표가 설정**: 현재가 대비 ±10~30% 범위 내에서 합리적으로
-8. **리스크와 기회는 각각 최대 3개**까지만
-9. **간결하고 명확하게** (불필요한 수식어 제거)
-10. **누락 데이터 처리**: limitations에 명시하고, 가용 데이터만으로 최선의 분석 제공
-11. **confidence_level과 limitations는 필수**: 항상 포함해야 함
+3. **AI 예측 트렌드 활용**: 긍정/부정 비율과 고영향 예측을 전략에 반영 (데이터 있을 시)
+4. **구체적인 수치와 기간 명시**: 목표가, 손절가, 예상 수익률을 숫자로 제시
+5. **리스크와 기회**: 각각 정확히 2~3개씩 리스트형태로 제시.
+6. **마크다운 활용**: 응답 내부의 텍스트 필드(action, key_points 등)에는 강조(**)를 적극적으로 사용하세요.
+7. **JSON 형식 엄수**: 전체 응답은 반드시 유효한 단일 JSON 객체여야 합니다.
 
 **⚠️ 출력 시 금지 용어**:
 - "뉴스", "언론", "기사", "언론사" 등의 용어 사용 금지
