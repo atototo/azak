@@ -270,15 +270,21 @@ async def generate_unified_stock_report(
                         raise e
 
                 # StockAnalysisSummary 객체 생성
+                # Method A: 키 이름 유지 + 값 구조만 변경 (JSON stringify)
+                def _stringify_if_dict(val):
+                    if isinstance(val, (dict, list)):
+                        return json.dumps(val, ensure_ascii=False)
+                    return val
+
                 summary = StockAnalysisSummary(
                     stock_code=stock_code,
                     model_id=model.id,
-                    overall_summary=report_data.get("overall_summary"),
-                    short_term_scenario=report_data.get("short_term_scenario"),
-                    medium_term_scenario=report_data.get("medium_term_scenario"),
-                    long_term_scenario=report_data.get("long_term_scenario"),
-                    risk_factors=json.dumps(report_data.get("risk_factors", [])) if isinstance(report_data.get("risk_factors"), list) else report_data.get("risk_factors"),
-                    opportunity_factors=json.dumps(report_data.get("opportunity_factors", [])) if isinstance(report_data.get("opportunity_factors"), list) else report_data.get("opportunity_factors"),
+                    overall_summary=_stringify_if_dict(report_data.get("overall_summary")),
+                    short_term_scenario=_stringify_if_dict(report_data.get("short_term_scenario")),
+                    medium_term_scenario=_stringify_if_dict(report_data.get("medium_term_scenario")),
+                    long_term_scenario=_stringify_if_dict(report_data.get("long_term_scenario")),
+                    risk_factors=report_data.get("risk_factors", []) if isinstance(report_data.get("risk_factors"), list) else [],
+                    opportunity_factors=report_data.get("opportunity_factors", []) if isinstance(report_data.get("opportunity_factors"), list) else [],
                     recommendation=report_data.get("recommendation"),
                     confidence_level=report_data.get("confidence_level", "medium"),
                     data_sources_used=data_sources,  # 통합 data_sources
