@@ -1,6 +1,27 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import {
+  Bot,
+  Cpu,
+  Plus,
+  Trash2,
+  Power,
+  PowerOff,
+  Zap,
+  Settings2,
+  AlertCircle,
+  Database,
+  Cloud,
+  ChevronRight
+} from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 interface Model {
   id: number;
@@ -23,26 +44,15 @@ export default function ModelsPage() {
     description: "",
   });
 
-  // 모델 목록 조회
   const fetchModels = async () => {
     try {
       const response = await fetch("/api/models");
-      if (!response.ok) {
-        throw new Error(`API 오류: ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`API 오류: ${response.status}`);
       const data = await response.json();
-      // 응답이 배열인지 확인
-      if (Array.isArray(data)) {
-        setModels(data);
-      } else {
-        console.error("예상치 못한 응답 형식:", data);
-        setModels([]);
-        alert("모델 목록 형식이 올바르지 않습니다.");
-      }
+      setModels(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("모델 조회 실패:", error);
       setModels([]);
-      alert("모델 목록을 불러오는데 실패했습니다.");
     } finally {
       setLoading(false);
     }
@@ -52,7 +62,6 @@ export default function ModelsPage() {
     fetchModels();
   }, []);
 
-  // 모델 추가
   const handleAddModel = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -63,262 +72,225 @@ export default function ModelsPage() {
       });
 
       if (response.ok) {
-        alert("모델이 추가되었습니다!");
         setShowAddForm(false);
-        setFormData({
-          name: "",
-          provider: "openrouter",
-          model_identifier: "",
-          description: "",
-        });
+        setFormData({ name: "", provider: "openrouter", model_identifier: "", description: "" });
         fetchModels();
-      } else {
-        const error = await response.json();
-        alert(`모델 추가 실패: ${error.detail}`);
       }
     } catch (error) {
       console.error("모델 추가 실패:", error);
-      alert("모델 추가에 실패했습니다.");
     }
   };
 
-  // 모델 활성화/비활성화 토글
   const handleToggleActive = async (modelId: number) => {
     try {
-      const response = await fetch(
-        `/api/models/${modelId}/toggle`,
-        { method: "PATCH" }
-      );
-
-      if (response.ok) {
-        fetchModels();
-      } else {
-        alert("상태 변경에 실패했습니다.");
-      }
+      const response = await fetch(`/api/models/${modelId}/toggle`, { method: "PATCH" });
+      if (response.ok) fetchModels();
     } catch (error) {
       console.error("상태 변경 실패:", error);
-      alert("상태 변경에 실패했습니다.");
     }
   };
 
-  // 모델 삭제
   const handleDeleteModel = async (modelId: number, modelName: string) => {
-    if (!confirm(`정말로 '${modelName}' 모델을 삭제하시겠습니까?`)) {
-      return;
-    }
-
+    if (!confirm(`정말로 '${modelName}' 모델을 삭제하시겠습니까?`)) return;
     try {
-      const response = await fetch(
-        `/api/models/${modelId}`,
-        { method: "DELETE" }
-      );
-
-      if (response.ok) {
-        alert("모델이 삭제되었습니다.");
-        fetchModels();
-      } else {
-        const error = await response.json();
-        alert(`모델 삭제 실패: ${error.detail}`);
-      }
+      const response = await fetch(`/api/models/${modelId}`, { method: "DELETE" });
+      if (response.ok) fetchModels();
     } catch (error) {
       console.error("모델 삭제 실패:", error);
-      alert("모델 삭제에 실패했습니다.");
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">로딩 중...</p>
+      <div className="space-y-8">
+        <div className="flex justify-between items-end">
+          <Skeleton className="h-20 w-1/3" />
+          <Skeleton className="h-10 w-32" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(6)].map((_, i) => (
+            <Skeleton key={i} className="h-64 rounded-xl" />
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* 헤더 */}
-        <div className="mb-8 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">모델 관리</h1>
-            <p className="text-gray-600 mt-2">
-              LLM 모델을 추가하고 관리합니다
-            </p>
-          </div>
-          <button
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
-          >
-            {showAddForm ? "취소" : "➕ 모델 추가"}
-          </button>
+    <div className="space-y-8">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-4xl font-extrabold font-heading text-white tracking-tight">
+            AI 엔진 <span className="gold-gradient bg-clip-text text-transparent">매니지먼트</span>
+          </h1>
+          <p className="text-muted-foreground mt-2 text-lg">분석 아키텍처를 구성하는 LLM 모델 라인업입니다.</p>
         </div>
-
-        {/* 모델 추가 폼 */}
-        {showAddForm && (
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">새 모델 추가</h2>
-            <form onSubmit={handleAddModel} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  모델 이름
-                </label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  placeholder="예: GPT-4o, Claude 3.5"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  프로바이더
-                </label>
-                <select
-                  value={formData.provider}
-                  onChange={(e) =>
-                    setFormData({ ...formData, provider: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="openai">OpenAI</option>
-                  <option value="openrouter">OpenRouter</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  모델 식별자
-                </label>
-                <input
-                  type="text"
-                  value={formData.model_identifier}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      model_identifier: e.target.value,
-                    })
-                  }
-                  placeholder="예: gpt-4o, deepseek/deepseek-v3.2-exp"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  설명 (선택사항)
-                </label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                  placeholder="모델 설명"
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
-              >
-                추가하기
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* 모델 목록 */}
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  모델 이름
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  프로바이더
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  모델 식별자
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  상태
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  작업
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {models.map((model) => (
-                <tr key={model.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">
-                          {model.name}
-                        </div>
-                        {model.description && (
-                          <div className="text-sm text-gray-500">
-                            {model.description}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        model.provider === "openai"
-                          ? "bg-green-100 text-green-800"
-                          : "bg-blue-100 text-blue-800"
-                      }`}
-                    >
-                      {model.provider}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {model.model_identifier}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <button
-                      onClick={() => handleToggleActive(model.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        model.is_active
-                          ? "bg-green-100 text-green-800 hover:bg-green-200"
-                          : "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                      } transition`}
-                    >
-                      {model.is_active ? "✓ 활성" : "○ 비활성"}
-                    </button>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <button
-                      onClick={() => handleDeleteModel(model.id, model.name)}
-                      className="text-red-600 hover:text-red-900 transition"
-                    >
-                      삭제
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {models.length === 0 && (
-            <div className="text-center py-12 text-gray-500">
-              등록된 모델이 없습니다.
-            </div>
+        <Button
+          onClick={() => setShowAddForm(!showAddForm)}
+          className={cn(
+            "h-12 px-6 font-bold shadow-lg transition-all",
+            showAddForm ? "bg-slate-800 text-slate-400" : "gold-gradient text-slate-900"
           )}
-        </div>
+        >
+          {showAddForm ? "취소" : <><Plus className="w-5 h-5 mr-2" /> 모델 등록</>}
+        </Button>
       </div>
+
+      <AnimatePresence>
+        {showAddForm && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-primary" /> 새 인사이트 엔진 등록
+                </CardTitle>
+                <CardDescription>연동할 LLM 프로바이더와 식별자를 입력하세요.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleAddModel} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Model Name</label>
+                    <Input
+                      placeholder="e.g. GPT-4o"
+                      value={formData.name}
+                      onChange={e => setFormData({ ...formData, name: e.target.value })}
+                      required
+                      className="bg-white/5 border-white/10"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Provider</label>
+                    <select
+                      value={formData.provider}
+                      onChange={e => setFormData({ ...formData, provider: e.target.value })}
+                      className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-md text-sm focus:ring-1 focus:ring-primary outline-none"
+                    >
+                      <option value="openrouter">OpenRouter</option>
+                      <option value="openai">OpenAI</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Identifier</label>
+                    <Input
+                      placeholder="e.g. gpt-4o-2024-05-13"
+                      value={formData.model_identifier}
+                      onChange={e => setFormData({ ...formData, model_identifier: e.target.value })}
+                      required
+                      className="bg-white/5 border-white/10"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <Button type="submit" className="w-full h-10 gold-gradient text-slate-900 font-bold">등록 실행</Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[
+          { label: "Active Models", value: models.filter(m => m.is_active).length, icon: Power, color: "text-emerald-400" },
+          { label: "Providers", value: new Set(models.map(m => m.provider)).size, icon: Cloud, color: "text-blue-400" },
+          { label: "Model Architecture", value: "Mixed", icon: Cpu, color: "text-purple-400" }
+        ].map((stat, i) => (
+          <Card key={i} className="bg-white/5 border-white/5">
+            <div className="p-6 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{stat.label}</p>
+                <p className={cn("text-3xl font-extrabold font-mono mt-1", stat.color)}>{stat.value}</p>
+              </div>
+              <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
+                <stat.icon className={cn("w-6 h-6", stat.color)} />
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Models Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {models.map((model) => (
+          <motion.div
+            key={model.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <Card className={cn(
+              "h-full flex flex-col transition-all group overflow-hidden",
+              model.is_active ? "bg-slate-900/50 hover:border-primary/50" : "bg-black/40 grayscale opacity-60"
+            )}>
+              <div className="absolute top-0 left-0 w-1 h-full transition-all group-hover:w-2" style={{ backgroundColor: model.is_active ? '#eab308' : '#334155' }} />
+
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <CardTitle className="text-xl">{model.name}</CardTitle>
+                      <Badge variant={model.provider === 'openai' ? 'info' : 'secondary'} className="text-[9px] uppercase tracking-tighter">
+                        {model.provider}
+                      </Badge>
+                    </div>
+                    <CardDescription className="font-mono text-[10px] break-all opacity-60">ID: {model.model_identifier}</CardDescription>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleToggleActive(model.id)}
+                    className={cn(
+                      "rounded-full h-8 w-8",
+                      model.is_active ? "text-emerald-400 bg-emerald-400/10 hover:bg-emerald-400/20" : "text-slate-500 bg-slate-500/10"
+                    )}
+                  >
+                    {model.is_active ? <Power className="w-4 h-4" /> : <PowerOff className="w-4 h-4" />}
+                  </Button>
+                </div>
+              </CardHeader>
+
+              <CardContent className="flex-1">
+                <p className="text-sm text-slate-400 line-clamp-3">
+                  {model.description || "해당 모델에 대한 설명이 등록되지 않았습니다. 분석 로직에서 이 모델을 사용하여 주식 동향을 파악합니다."}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Badge variant="outline" className="text-[10px] border-white/5 hover:bg-white/5 font-normal">NLP Analysis</Badge>
+                  <Badge variant="outline" className="text-[10px] border-white/5 hover:bg-white/5 font-normal">Impact Scoring</Badge>
+                  {model.is_active && <Badge variant="outline" className="text-[10px] border-primary/20 bg-primary/5 text-primary">Active Run</Badge>}
+                </div>
+              </CardContent>
+
+              <CardFooter className="bg-white/5 px-6 py-4 flex justify-between items-center">
+                <div className="text-[10px] text-slate-500 font-bold uppercase tracking-widest flex items-center gap-2">
+                  <Settings2 className="w-3 h-3" /> System Node
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDeleteModel(model.id, model.name)}
+                  className="text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </CardFooter>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+
+      {models.length === 0 && (
+        <div className="p-20 text-center rounded-3xl border border-dashed border-white/10 bg-white/5">
+          <Bot className="w-12 h-12 text-slate-700 mx-auto mb-4" />
+          <p className="text-slate-400 text-lg font-medium">구성된 모델이 존재하지 않습니다.</p>
+          <Button variant="link" onClick={() => setShowAddForm(true)} className="mt-2">엔진 등록 시작하기</Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -55,8 +55,8 @@ export default function PredictionStatusBanner() {
   const progress = task.total > 0 ? Math.round(((task.completed + task.failed) / task.total) * 100) : 0;
 
   return (
-    <div className="fixed top-16 left-0 right-0 z-50 bg-blue-600 text-white px-4 py-3 shadow-lg">
-      <div className="container mx-auto flex items-center justify-between">
+    <div className="bg-indigo-900 text-white px-4 py-3 shadow-lg border-b border-indigo-800">
+      <div className="max-w-7xl mx-auto md:pl-0 pl-14 flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
           <div>
