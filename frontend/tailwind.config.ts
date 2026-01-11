@@ -47,6 +47,16 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Model Colors
+        "model-a": "hsl(var(--model-a))",
+        "model-b": "hsl(var(--model-b))",
+        // Signal Colors
+        "signal-buy": "hsl(var(--signal-buy))",
+        "signal-sell": "hsl(var(--signal-sell))",
+        "signal-hold": "hsl(var(--signal-hold))",
+        // Price Colors
+        "price-up": "hsl(var(--price-up))",
+        "price-down": "hsl(var(--price-down))",
       },
       borderRadius: {
         lg: "var(--radius)",

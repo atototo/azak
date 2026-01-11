@@ -54,16 +54,17 @@ export default function Sidebar({ className }: SidebarProps) {
 
     const SidebarContent = ({ onItemClick }: { onItemClick?: () => void }) => (
         <div className="flex flex-col h-full">
-            <div className="flex items-center justify-between p-4 mb-4">
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 border-b border-border">
                 <Link href="/" className="flex items-center gap-2 overflow-hidden" onClick={onItemClick}>
-                    <div className="flex-shrink-0 w-8 h-8 rounded-lg gold-gradient flex items-center justify-center shadow-lg">
-                        <Cookie className="w-5 h-5 text-indigo-950" />
+                    <div className="flex-shrink-0 w-8 h-8 rounded-md bg-primary flex items-center justify-center">
+                        <Cookie className="w-5 h-5 text-primary-foreground" />
                     </div>
                     {!isCollapsed && (
                         <motion.span
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
-                            className="text-xl font-bold font-heading gold-gradient bg-clip-text text-transparent"
+                            className="text-lg font-bold font-heading text-primary"
                         >
                             아작 AZAK
                         </motion.span>
@@ -73,42 +74,40 @@ export default function Sidebar({ className }: SidebarProps) {
                     variant="ghost"
                     size="icon"
                     onClick={() => setIsCollapsed(!isCollapsed)}
-                    className="hidden md:flex text-muted-foreground hover:text-primary"
+                    className="hidden md:flex text-muted-foreground hover:text-primary hover:bg-secondary"
                 >
                     {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
                 </Button>
             </div>
 
-            <nav className="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar">
+            {/* Navigation */}
+            <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto no-scrollbar">
                 {filteredNav.map((item) => {
                     const isActive = pathname === item.href;
                     return (
                         <Link key={item.name} href={item.href} onClick={onItemClick}>
                             <span className={cn(
-                                "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200",
+                                "group flex items-center px-3 py-2.5 text-sm font-medium transition-all",
                                 isActive
-                                    ? "bg-primary text-primary-foreground shadow-md"
-                                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                             )}>
                                 <item.icon className={cn(
                                     "flex-shrink-0 w-5 h-5 mr-3 transition-colors",
                                     isActive ? "text-primary-foreground" : "group-hover:text-primary"
                                 )} />
                                 {!isCollapsed && <span>{item.name}</span>}
-                                {isActive && !isCollapsed && (
-                                    <motion.div
-                                        layoutId="sidebar-active"
-                                        className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-foreground"
-                                    />
-                                )}
                             </span>
                         </Link>
                     );
                 })}
 
+                {/* Admin Section */}
                 {isAdmin && !isCollapsed && (
-                    <div className="mt-8 mb-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        Admin
+                    <div className="pt-6 pb-2 px-3">
+                        <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                            Admin
+                        </div>
                     </div>
                 )}
 
@@ -117,10 +116,10 @@ export default function Sidebar({ className }: SidebarProps) {
                     return (
                         <Link key={item.name} href={item.href} onClick={onItemClick}>
                             <span className={cn(
-                                "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200",
+                                "group flex items-center px-3 py-2.5 text-sm font-medium transition-all",
                                 isActive
-                                    ? "bg-accent/20 text-accent border border-accent/30 shadow-sm shadow-accent/10"
-                                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                                    ? "bg-accent/20 text-accent border-l-2 border-accent"
+                                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                             )}>
                                 <item.icon className={cn(
                                     "flex-shrink-0 w-5 h-5 mr-3 transition-colors",
@@ -133,30 +132,36 @@ export default function Sidebar({ className }: SidebarProps) {
                 })}
             </nav>
 
-            <div className="p-4 border-t border-white/5 space-y-4">
+            {/* User Section */}
+            <div className="p-3 border-t border-border">
                 {user ? (
                     <div className={cn(
                         "flex items-center gap-3",
                         isCollapsed && "justify-center"
                     )}>
-                        <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold ring-1 ring-white/10">
+                        <div className="w-8 h-8 rounded-md bg-secondary flex items-center justify-center text-xs font-bold text-muted-foreground border border-border">
                             {user.nickname[0]}
                         </div>
                         {!isCollapsed && (
                             <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">{user.nickname}</p>
-                                <p className="text-xs text-muted-foreground truncate">{user.role}</p>
+                                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{user.role}</p>
                             </div>
                         )}
                         {!isCollapsed && (
-                            <Button variant="ghost" size="icon" onClick={() => logout()} className="text-muted-foreground hover:text-destructive">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => logout()}
+                                className="text-muted-foreground hover:text-price-up hover:bg-price-up/10"
+                            >
                                 <LogOut className="w-4 h-4" />
                             </Button>
                         )}
                     </div>
                 ) : (
                     <Link href="/login" className="w-full" onClick={onItemClick}>
-                        <Button variant="outline" className="w-full justify-start gap-3">
+                        <Button variant="outline" className="w-full justify-start gap-3 border-border hover:bg-secondary hover:border-primary">
                             <LogOut className="w-4 h-4" />
                             {!isCollapsed && <span>로그인</span>}
                         </Button>
@@ -174,9 +179,9 @@ export default function Sidebar({ className }: SidebarProps) {
                     variant="secondary"
                     size="icon"
                     onClick={() => setMobileOpen(true)}
-                    className="bg-slate-900/90 backdrop-blur-xl border-white/20 shadow-2xl hover:bg-slate-800 transition-all active:scale-90 h-10 w-10"
+                    className="bg-card border border-border hover:bg-secondary hover:border-primary transition-all h-10 w-10"
                 >
-                    <Menu className="w-6 h-6 text-white" />
+                    <Menu className="w-5 h-5 text-foreground" />
                 </Button>
             </div>
 
@@ -189,17 +194,22 @@ export default function Sidebar({ className }: SidebarProps) {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setMobileOpen(false)}
-                            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm md:hidden"
+                            className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm md:hidden"
                         />
                         <motion.aside
                             initial={{ x: "-100%" }}
                             animate={{ x: 0 }}
                             exit={{ x: "-100%" }}
                             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                            className="fixed inset-y-0 left-0 z-50 w-72 bg-slate-900 border-r border-white/10 md:hidden"
+                            className="fixed inset-y-0 left-0 z-50 w-72 bg-card border-r border-border md:hidden"
                         >
-                            <div className="absolute top-4 right-4 focus:outline-none">
-                                <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
+                            <div className="absolute top-3 right-3">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => setMobileOpen(false)}
+                                    className="hover:bg-secondary"
+                                >
                                     <X className="w-5 h-5 text-muted-foreground" />
                                 </Button>
                             </div>
@@ -211,8 +221,8 @@ export default function Sidebar({ className }: SidebarProps) {
 
             {/* Desktop Sidebar */}
             <aside className={cn(
-                "hidden md:flex flex-col sticky top-0 h-screen transition-all duration-300 border-r border-white/10 bg-slate-950/50 backdrop-blur-xl z-40",
-                isCollapsed ? "w-20" : "w-64",
+                "hidden md:flex flex-col sticky top-0 h-screen transition-all duration-300 border-r border-border bg-card z-40",
+                isCollapsed ? "w-20" : "w-60",
                 className
             )}>
                 <SidebarContent />

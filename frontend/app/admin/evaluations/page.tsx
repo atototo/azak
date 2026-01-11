@@ -1,6 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ClipboardCheck,
+  Star,
+  Check,
+  X,
+  Minus,
+  ChevronLeft,
+  ChevronRight,
+  Target,
+} from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
 
 interface Evaluation {
   id: number;
@@ -15,7 +30,6 @@ interface Evaluation {
   predicted_base_price: number;
   predicted_confidence: number | null;
   ai_reasoning?: string | null;
-  // AI 리포트 상세
   overall_summary?: string | null;
   recommendation?: string | null;
   short_term_scenario?: string | null;
@@ -49,6 +63,19 @@ interface HumanRating {
   reason?: string;
 }
 
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.03 }
+  }
+};
+
+const item = {
+  hidden: { y: 10, opacity: 0 },
+  show: { y: 0, opacity: 1 }
+};
+
 export default function EvaluationsPage() {
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +102,6 @@ export default function EvaluationsPage() {
       const data = await response.json();
       setEvaluations(Array.isArray(data) ? data : []);
 
-      // 전체 개수 조회를 위한 별도 API 호출
       const countResponse = await fetch("/api/evaluations/all?limit=1000");
       const allData = await countResponse.json();
       const total = Array.isArray(allData) ? allData.length : 0;
@@ -118,15 +144,18 @@ export default function EvaluationsPage() {
 
   const StarRating = ({ value, onChange }: { value: number; onChange: (v: number) => void }) => {
     return (
-      <div className="flex gap-2">
+      <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((star) => (
           <button
             key={star}
             type="button"
             onClick={() => onChange(star)}
-            className={`text-2xl ${star <= value ? "text-yellow-500" : "text-gray-300"}`}
+            className={cn(
+              "text-xl transition-colors",
+              star <= value ? "text-primary" : "text-muted-foreground/30"
+            )}
           >
-            ★
+            <Star className={cn("w-5 h-5", star <= value && "fill-primary")} />
           </button>
         ))}
       </div>
@@ -135,431 +164,339 @@ export default function EvaluationsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Loading...</div>
+      <div className="space-y-3">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">모델 평가</h1>
-          <p className="mt-2 text-sm text-gray-600">
-            Priority 1-2 종목에 대한 사람 평가를 진행합니다
-          </p>
+    <motion.div
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-3"
+    >
+      {/* Header */}
+      <motion.div variants={item} className="terminal-card">
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-primary">모델 평가</h1>
+            <p className="text-xs text-muted-foreground mt-1">
+              Priority 1-2 종목에 대한 사람 평가
+            </p>
+          </div>
+          <div className="text-[10px] font-mono text-muted-foreground">
+            Total <span className="text-primary font-bold">{evaluations.length}</span> Items
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Table */}
+      <motion.div variants={item} className="terminal-card">
+        <div className="terminal-header flex items-center gap-2">
+          <ClipboardCheck className="w-3.5 h-3.5 text-primary" />
+          <span>평가 목록</span>
         </div>
 
-        {evaluations.length === 0 ? (
-          <div className="bg-white rounded-lg shadow p-8 text-center">
-            <p className="text-gray-500">평가 대기 중인 항목이 없습니다</p>
-          </div>
-        ) : (
-          <div className="bg-white rounded-lg shadow overflow-hidden">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">종목</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">모델</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">예측일시</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">목표가</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">달성여부</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">자동점수</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">액션</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {evaluations.map((evaluation) => (
-                  <tr key={evaluation.id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{evaluation.id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {evaluation.stock_name || "알 수 없음"} ({evaluation.stock_code})
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <a
-                        href={`/admin/evaluations/model/${evaluation.model_id}`}
-                        className="text-blue-600 hover:text-blue-800 hover:underline"
-                      >
-                        {evaluation.model_name || `Model ${evaluation.model_id}`}
-                      </a>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(evaluation.predicted_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {evaluation.predicted_target_price?.toLocaleString() ?? "N/A"}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      {evaluation.target_achieved === true && (
-                        <span className="text-green-600">✓ 달성</span>
-                      )}
-                      {evaluation.target_achieved === false && (
-                        <span className="text-red-600">✗ 미달성</span>
-                      )}
-                      {evaluation.target_achieved === null && (
-                        <span className="text-gray-400">미평가</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {evaluation.final_score?.toFixed(1) ?? "N/A"}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <button
-                        onClick={() => setSelectedEval(evaluation)}
-                        className="text-blue-600 hover:text-blue-800 font-medium"
-                      >
-                        평가하기
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {/* Table Header */}
+        <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-2 border-b border-border text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="col-span-1">ID</div>
+          <div className="col-span-2">종목</div>
+          <div className="col-span-2">모델</div>
+          <div className="col-span-2">예측일</div>
+          <div className="col-span-2">목표가</div>
+          <div className="col-span-1">달성</div>
+          <div className="col-span-1">점수</div>
+          <div className="col-span-1 text-right">액션</div>
+        </div>
 
-        {/* Rating Modal */}
-        {selectedEval && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6">
-                <h2 className="text-2xl font-bold mb-4">사람 평가</h2>
-
-                <div className="bg-gray-50 p-4 rounded-lg mb-6">
-                  <div className="mb-4">
-                    <div className="text-sm text-gray-600 mb-2">
-                      종목: <span className="font-medium text-gray-900">{selectedEval.stock_name || "알 수 없음"} ({selectedEval.stock_code})</span>
-                      {" | "}
-                      모델: <span className="font-medium text-gray-900">{selectedEval.model_name || `Model ${selectedEval.model_id}`}</span>
-                    </div>
+        <div className="divide-y divide-border">
+          {evaluations.length === 0 ? (
+            <div className="p-12 text-center">
+              <ClipboardCheck className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">평가 대기 중인 항목이 없습니다</p>
+            </div>
+          ) : (
+            evaluations.map((evaluation, i) => (
+              <motion.div
+                key={evaluation.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: i * 0.02 }}
+                className="p-3 hover:bg-secondary/30 transition-colors"
+              >
+                {/* Desktop */}
+                <div className="hidden md:grid grid-cols-12 gap-2 items-center">
+                  <div className="col-span-1 text-xs font-mono text-muted-foreground">
+                    {evaluation.id}
                   </div>
-
-                  <div className="space-y-3">
-                    {/* 예측 vs 실제 비교 */}
-                    <div className="bg-white p-3 rounded border border-gray-200">
-                      <div className="text-xs text-gray-500 mb-2">AI 예측 ({new Date(selectedEval.predicted_at).toLocaleDateString()})</div>
-                      <div className="space-y-1">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xs text-gray-500 w-16">기준가:</span>
-                          <span className="text-lg font-semibold text-gray-700">
-                            {selectedEval.predicted_base_price.toLocaleString()}원
-                          </span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xs text-gray-500 w-16">목표가:</span>
-                          <span className="text-xl font-bold text-blue-600">
-                            {selectedEval.predicted_target_price?.toLocaleString() ?? "N/A"}원
-                          </span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xs text-gray-500 w-16">손절가:</span>
-                          <span className="text-lg font-semibold text-orange-600">
-                            {selectedEval.predicted_support_price?.toLocaleString() ?? "N/A"}원
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="bg-white p-3 rounded border border-gray-200">
-                      <div className="text-xs text-gray-500 mb-2">
-                        실제 주가 (1일 후 - {
-                          new Date(new Date(selectedEval.predicted_at).getTime() + 24 * 60 * 60 * 1000).toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' })
-                        })
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex items-baseline gap-3">
-                          <span className="text-xs text-gray-500 w-12">고가:</span>
-                          <span className="text-lg font-bold text-red-600">
-                            {selectedEval.actual_high_1d?.toLocaleString() ?? "N/A"}원
-                          </span>
-                          {selectedEval.actual_high_1d && selectedEval.predicted_target_price &&
-                           selectedEval.actual_high_1d >= selectedEval.predicted_target_price && (
-                            <span className="text-xs text-green-600 font-medium">✓ 목표가 달성</span>
-                          )}
-                        </div>
-                        <div className="flex items-baseline gap-3">
-                          <span className="text-xs text-gray-500 w-12">저가:</span>
-                          <span className="text-lg font-bold text-blue-600">
-                            {selectedEval.actual_low_1d?.toLocaleString() ?? "N/A"}원
-                          </span>
-                          {selectedEval.actual_low_1d && selectedEval.predicted_support_price &&
-                           selectedEval.actual_low_1d <= selectedEval.predicted_support_price && (
-                            <span className="text-xs text-orange-600 font-medium">⚠️ 손절가 이탈</span>
-                          )}
-                        </div>
-                        <div className="flex items-baseline gap-3">
-                          <span className="text-xs text-gray-500 w-12">종가:</span>
-                          <span className="text-lg font-semibold text-gray-900">
-                            {selectedEval.actual_close_1d?.toLocaleString() ?? "N/A"}원
-                          </span>
-                        </div>
-                        {selectedEval.target_achieved !== null && (
-                          <div className="mt-2 pt-2 border-t border-gray-200">
-                            <span className={`text-sm font-medium ${selectedEval.target_achieved ? 'text-green-600' : 'text-red-600'}`}>
-                              {selectedEval.target_achieved
-                                ? `✓ 목표가 달성 (${selectedEval.target_achieved_days}일 만에)`
-                                : '✗ 목표가 미달성'}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {(selectedEval.actual_high_5d || selectedEval.actual_low_5d || selectedEval.actual_close_5d) && (
-                      <div className="bg-white p-3 rounded border border-gray-200">
-                        <div className="text-xs text-gray-500 mb-2">
-                          실제 주가 (5일 후 - {
-                            new Date(new Date(selectedEval.predicted_at).getTime() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' })
-                          })
-                        </div>
-                        <div className="space-y-1 text-sm">
-                          {selectedEval.actual_high_5d && (
-                            <div>고가: <span className="font-medium text-red-600">{selectedEval.actual_high_5d.toLocaleString()}원</span></div>
-                          )}
-                          {selectedEval.actual_low_5d && (
-                            <div>저가: <span className="font-medium text-blue-600">{selectedEval.actual_low_5d.toLocaleString()}원</span></div>
-                          )}
-                          {selectedEval.actual_close_5d && (
-                            <div>종가: <span className="font-medium text-gray-700">{selectedEval.actual_close_5d.toLocaleString()}원</span></div>
-                          )}
-                        </div>
-                      </div>
+                  <div className="col-span-2">
+                    <span className="text-sm font-medium text-foreground">
+                      {evaluation.stock_name || "알 수 없음"}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground ml-1">
+                      ({evaluation.stock_code})
+                    </span>
+                  </div>
+                  <div className="col-span-2">
+                    <Link
+                      href={`/admin/evaluations/model/${evaluation.model_id}`}
+                      className="text-sm text-model-a hover:underline"
+                    >
+                      {evaluation.model_name || `Model ${evaluation.model_id}`}
+                    </Link>
+                  </div>
+                  <div className="col-span-2 text-xs font-mono text-muted-foreground">
+                    {format(new Date(evaluation.predicted_at), "MM.dd")}
+                  </div>
+                  <div className="col-span-2 text-sm font-mono">
+                    {evaluation.predicted_target_price?.toLocaleString() ?? "N/A"}
+                  </div>
+                  <div className="col-span-1">
+                    {evaluation.target_achieved === true && (
+                      <span className="text-signal-buy flex items-center gap-1 text-xs">
+                        <Check className="w-3 h-3" /> 달성
+                      </span>
                     )}
-
-                    {selectedEval.final_score !== null && (
-                      <div className="text-xs text-gray-500">
-                        자동 평가 점수: <span className="font-medium text-gray-700">{selectedEval.final_score.toFixed(1)}점</span>
-                      </div>
+                    {evaluation.target_achieved === false && (
+                      <span className="text-signal-sell flex items-center gap-1 text-xs">
+                        <X className="w-3 h-3" /> 미달
+                      </span>
                     )}
+                    {evaluation.target_achieved === null && (
+                      <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                        <Minus className="w-3 h-3" /> -
+                      </span>
+                    )}
+                  </div>
+                  <div className="col-span-1 text-sm font-mono font-bold">
+                    {evaluation.final_score?.toFixed(1) ?? "-"}
+                  </div>
+                  <div className="col-span-1 text-right">
+                    <button
+                      onClick={() => setSelectedEval(evaluation)}
+                      className="px-2 py-1 text-[10px] bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                    >
+                      평가
+                    </button>
                   </div>
                 </div>
 
-                {/* AI 리포트 상세 내용 */}
-                {(selectedEval.overall_summary || selectedEval.recommendation || selectedEval.short_term_scenario) && (
-                  <div className="space-y-3">
-                    {selectedEval.overall_summary && (
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="text-sm font-bold text-blue-900">📋 종합 의견</span>
-                        </div>
-                        <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                          {selectedEval.overall_summary}
-                        </div>
-                      </div>
-                    )}
+                {/* Mobile */}
+                <div className="md:hidden space-y-2">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-sm font-medium">{evaluation.stock_name || "알 수 없음"}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {evaluation.model_name} · {format(new Date(evaluation.predicted_at), "MM.dd")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {evaluation.target_achieved !== null && (
+                        <span className={cn(
+                          "text-[9px] px-1 py-0.5",
+                          evaluation.target_achieved ? "bg-signal-buy/20 text-signal-buy" : "bg-signal-sell/20 text-signal-sell"
+                        )}>
+                          {evaluation.target_achieved ? "달성" : "미달"}
+                        </span>
+                      )}
+                      <button
+                        onClick={() => setSelectedEval(evaluation)}
+                        className="px-2 py-1 text-[10px] bg-primary text-primary-foreground"
+                      >
+                        평가
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))
+          )}
+        </div>
+      </motion.div>
 
-                    {selectedEval.recommendation && (
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="text-sm font-bold text-green-900">🎯 최종 추천</span>
-                        </div>
-                        <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                          {selectedEval.recommendation}
-                        </div>
-                      </div>
-                    )}
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <motion.div variants={item} className="terminal-card">
+          <div className="p-3 flex items-center justify-between">
+            <p className="text-[10px] font-mono text-muted-foreground">
+              Page {page} / {totalPages}
+            </p>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="px-2 py-1 text-xs bg-secondary hover:bg-secondary/80 disabled:opacity-30 flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3 h-3" /> 이전
+              </button>
+              <button
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="px-2 py-1 text-xs bg-secondary hover:bg-secondary/80 disabled:opacity-30 flex items-center gap-1"
+              >
+                다음 <ChevronRight className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      )}
 
-                    {selectedEval.short_term_scenario && (
-                      <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="text-sm font-bold text-purple-900">💎 단기 투자 전략</span>
-                        </div>
-                        <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                          {selectedEval.short_term_scenario}
-                        </div>
-                      </div>
-                    )}
+      {/* Rating Modal */}
+      <AnimatePresence>
+        {selectedEval && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="terminal-card w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+            >
+              <div className="terminal-header flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <Target className="w-3.5 h-3.5 text-primary" /> 사람 평가
+                </span>
+                <button onClick={() => setSelectedEval(null)} className="text-muted-foreground hover:text-foreground">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-                    {(selectedEval.risk_factors && selectedEval.risk_factors.length > 0) && (
-                      <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="text-sm font-bold text-orange-900">⚠️ 리스크 요인</span>
-                        </div>
-                        <ul className="text-sm text-gray-700 space-y-1">
-                          {selectedEval.risk_factors.map((risk, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <span className="text-orange-600 mt-1">•</span>
-                              <span>{risk}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+              <div className="p-4 space-y-4">
+                {/* Info */}
+                <div className="p-3 bg-secondary/30 space-y-2">
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">종목:</span>
+                    <span className="font-medium">{selectedEval.stock_name} ({selectedEval.stock_code})</span>
+                    <span className="text-muted-foreground mx-2">|</span>
+                    <span className="text-muted-foreground">모델:</span>
+                    <span className="font-medium text-model-a">{selectedEval.model_name}</span>
+                  </div>
 
-                    {(selectedEval.opportunity_factors && selectedEval.opportunity_factors.length > 0) && (
-                      <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="text-sm font-bold text-teal-900">💡 기회 요인</span>
-                        </div>
-                        <ul className="text-sm text-gray-700 space-y-1">
-                          {selectedEval.opportunity_factors.map((opp, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <span className="text-teal-600 mt-1">•</span>
-                              <span>{opp}</span>
-                            </li>
-                          ))}
-                        </ul>
+                  <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border">
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">기준가</p>
+                      <p className="text-sm font-mono">{selectedEval.predicted_base_price.toLocaleString()}원</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">목표가</p>
+                      <p className="text-sm font-mono text-model-a">{selectedEval.predicted_target_price?.toLocaleString() ?? "N/A"}원</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">손절가</p>
+                      <p className="text-sm font-mono text-model-b">{selectedEval.predicted_support_price?.toLocaleString() ?? "N/A"}원</p>
+                    </div>
+                  </div>
+
+                  {selectedEval.actual_high_1d && (
+                    <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border">
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">1일 고가</p>
+                        <p className="text-sm font-mono text-signal-buy">{selectedEval.actual_high_1d.toLocaleString()}원</p>
                       </div>
-                    )}
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">1일 저가</p>
+                        <p className="text-sm font-mono text-signal-sell">{selectedEval.actual_low_1d?.toLocaleString() ?? "N/A"}원</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">1일 종가</p>
+                        <p className="text-sm font-mono">{selectedEval.actual_close_1d?.toLocaleString() ?? "N/A"}원</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedEval.target_achieved !== null && (
+                    <div className="pt-2 border-t border-border">
+                      <span className={cn(
+                        "text-sm font-bold",
+                        selectedEval.target_achieved ? "text-signal-buy" : "text-signal-sell"
+                      )}>
+                        {selectedEval.target_achieved
+                          ? `목표가 달성 (${selectedEval.target_achieved_days}일)`
+                          : "목표가 미달성"}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* AI Analysis */}
+                {selectedEval.overall_summary && (
+                  <div className="p-3 bg-model-a/5 border border-model-a/30">
+                    <p className="text-[10px] font-bold text-model-a uppercase mb-2">종합 의견</p>
+                    <p className="text-sm text-foreground whitespace-pre-wrap">{selectedEval.overall_summary}</p>
                   </div>
                 )}
 
-                {/* AI 분석 코멘트 (legacy) */}
-                {selectedEval.ai_reasoning && (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-sm font-bold text-blue-900">🤖 AI 분석 코멘트</span>
-                    </div>
-                    <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                      {selectedEval.ai_reasoning}
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      가격 정확도 (1-5)
-                    </label>
-                    <p className="text-xs text-gray-500 mb-2">
-                      예측 주가가 실제 주가와 얼마나 가까운가요?
-                    </p>
-                    <StarRating
-                      value={rating.quality}
-                      onChange={(v) => setRating({...rating, quality: v})}
-                    />
+                {/* Rating Form */}
+                <div className="space-y-4 pt-4 border-t border-border">
+                  <div className="space-y-2">
+                    <label className="data-label">가격 정확도</label>
+                    <p className="text-[10px] text-muted-foreground">예측 주가가 실제 주가와 얼마나 가까운가요?</p>
+                    <StarRating value={rating.quality} onChange={(v) => setRating({...rating, quality: v})} />
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      추천 신뢰도 (1-5)
-                    </label>
-                    <p className="text-xs text-gray-500 mb-2">
-                      이 AI 추천을 실제 투자 결정에 활용할 만한가요?
-                    </p>
-                    <StarRating
-                      value={rating.usefulness}
-                      onChange={(v) => setRating({...rating, usefulness: v})}
-                    />
+                  <div className="space-y-2">
+                    <label className="data-label">추천 신뢰도</label>
+                    <p className="text-[10px] text-muted-foreground">실제 투자 결정에 활용할 만한가요?</p>
+                    <StarRating value={rating.usefulness} onChange={(v) => setRating({...rating, usefulness: v})} />
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      종합 만족도 (1-5)
-                    </label>
-                    <p className="text-xs text-gray-500 mb-2">
-                      전반적으로 이 예측에 만족하시나요?
-                    </p>
-                    <StarRating
-                      value={rating.overall}
-                      onChange={(v) => setRating({...rating, overall: v})}
-                    />
+                  <div className="space-y-2">
+                    <label className="data-label">종합 만족도</label>
+                    <p className="text-[10px] text-muted-foreground">전반적으로 이 예측에 만족하시나요?</p>
+                    <StarRating value={rating.overall} onChange={(v) => setRating({...rating, overall: v})} />
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      평가자 이름 *
-                    </label>
+                  <div className="space-y-1">
+                    <label className="data-label">평가자 이름 *</label>
                     <input
                       type="text"
                       value={rating.evaluator}
                       onChange={(e) => setRating({...rating, evaluator: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                      placeholder="평가자 이름 입력"
+                      placeholder="평가자 이름"
+                      className="w-full px-3 py-2 bg-secondary/50 border border-border text-sm outline-none focus:border-primary"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      비고 (선택사항)
-                    </label>
+                  <div className="space-y-1">
+                    <label className="data-label">비고 (선택)</label>
                     <textarea
                       value={rating.reason || ""}
                       onChange={(e) => setRating({...rating, reason: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                      rows={3}
-                      placeholder="추가 의견 입력"
+                      placeholder="추가 의견"
+                      rows={2}
+                      className="w-full px-3 py-2 bg-secondary/50 border border-border text-sm outline-none focus:border-primary resize-none"
                     />
                   </div>
                 </div>
 
-                <div className="mt-6 flex gap-3">
-                  <button
-                    onClick={handleSubmitRating}
-                    disabled={submitting}
-                    className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-                  >
-                    {submitting ? "저장 중..." : "평가 저장"}
-                  </button>
+                <div className="flex gap-2 pt-2">
                   <button
                     onClick={() => setSelectedEval(null)}
                     disabled={submitting}
-                    className="flex-1 bg-gray-200 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-300"
+                    className="flex-1 py-2 text-xs font-bold uppercase bg-secondary text-muted-foreground hover:text-foreground transition-colors"
                   >
                     취소
                   </button>
+                  <button
+                    onClick={handleSubmitRating}
+                    disabled={submitting}
+                    className="flex-1 py-2 text-xs font-bold uppercase bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  >
+                    {submitting ? "저장 중..." : "평가 저장"}
+                  </button>
                 </div>
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
-
-        {/* 페이징 */}
-        {!loading && evaluations.length > 0 && totalPages > 1 && (
-          <div className="mt-6 flex justify-center items-center gap-2">
-            <button
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              이전
-            </button>
-
-            <div className="flex gap-1">
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                let pageNum;
-                if (totalPages <= 5) {
-                  pageNum = i + 1;
-                } else if (page <= 3) {
-                  pageNum = i + 1;
-                } else if (page >= totalPages - 2) {
-                  pageNum = totalPages - 4 + i;
-                } else {
-                  pageNum = page - 2 + i;
-                }
-
-                return (
-                  <button
-                    key={pageNum}
-                    onClick={() => setPage(pageNum)}
-                    className={`px-3 py-1 rounded-md ${
-                      page === pageNum
-                        ? "bg-blue-600 text-white"
-                        : "border border-gray-300 hover:bg-gray-50"
-                    }`}
-                  >
-                    {pageNum}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              다음
-            </button>
-
-            <span className="ml-4 text-sm text-gray-600">
-              {page} / {totalPages} 페이지 (총 {evaluations.length}건 표시)
-            </span>
-          </div>
-        )}
-      </main>
-    </div>
+      </AnimatePresence>
+    </motion.div>
   );
 }

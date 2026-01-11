@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 
 interface PredictionStatus {
   has_active_tasks: boolean;
@@ -17,7 +18,6 @@ interface PredictionStatus {
 
 export default function PredictionStatusBanner() {
   const [status, setStatus] = useState<PredictionStatus | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     // 초기 로드
@@ -35,7 +35,6 @@ export default function PredictionStatusBanner() {
       if (res.ok) {
         const data = await res.json();
         setStatus(data);
-        setIsLoading(data.has_active_tasks);
       }
     } catch (error) {
       console.error("Failed to fetch prediction status:", error);
@@ -55,23 +54,27 @@ export default function PredictionStatusBanner() {
   const progress = task.total > 0 ? Math.round(((task.completed + task.failed) / task.total) * 100) : 0;
 
   return (
-    <div className="bg-indigo-900 text-white px-4 py-3 shadow-lg border-b border-indigo-800">
-      <div className="max-w-7xl mx-auto md:pl-0 pl-14 flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-          <div>
-            <div className="font-medium">{task.description}</div>
-            <div className="text-sm text-blue-100">
-              {task.completed + task.failed} / {task.total} 완료 ({progress}%)
+    <div className="bg-model-a/10 border-b border-model-a/20">
+      <div className="max-w-5xl mx-auto px-4 py-2.5 md:pl-4 pl-14">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Loader2 className="w-4 h-4 text-model-a animate-spin" />
+            <div>
+              <div className="text-sm font-medium text-model-a">{task.description}</div>
+              <div className="text-xs text-muted-foreground">
+                {task.completed + task.failed} / {task.total} 완료
+                <span className="ml-1 font-mono">({progress}%)</span>
+              </div>
             </div>
           </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-48 bg-blue-700 rounded-full h-2">
-            <div
-              className="bg-white h-2 rounded-full transition-all duration-300"
-              style={{ width: `${progress}%` }}
-            ></div>
+          <div className="flex items-center gap-2">
+            <div className="w-32 sm:w-48 bg-secondary h-1.5 overflow-hidden">
+              <div
+                className="bg-model-a h-full transition-all duration-300"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <span className="text-xs font-mono text-model-a">{progress}%</span>
           </div>
         </div>
       </div>

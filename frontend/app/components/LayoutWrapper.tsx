@@ -52,8 +52,8 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         )}
 
         <div className={cn(
-          "flex-1 w-full max-w-[1600px] mx-auto",
-          !isLoginPage && !isPreviewPage ? "p-4 md:p-8" : ""
+          "flex-1 w-full",
+          !isLoginPage && !isPreviewPage ? "p-4 md:p-6" : ""
         )}>
           {children}
         </div>
