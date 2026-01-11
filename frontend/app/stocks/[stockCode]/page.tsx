@@ -407,32 +407,48 @@ export default function StockDetailPage() {
   // 무료 조회 제한에 도달한 경우 페이지 차단
   if (isLimitReached && !isPublicPreview) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center max-w-md mx-auto p-8">
-          <div className="text-6xl mb-4">🔒</div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">
-            오늘의 무료 조회를 모두 사용했습니다
-          </h1>
-          <p className="text-gray-600 mb-6">
-            내일이 되면 무료 조회가 다시 충전됩니다.
-            <br />
-            후원하시면 무제한으로 이용하실 수 있습니다.
-          </p>
-          <div className="space-y-3">
-            <a
-              href="https://buymeacoffee.com/xgro"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
-            >
-              ☕ Buy Me a Coffee
-            </a>
-            <Link
-              href="/stocks"
-              className="block w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition-colors"
-            >
-              ← 종목 목록으로 돌아가기
-            </Link>
+      <div className="min-h-[calc(100vh-200px)] flex items-center justify-center">
+        <div className="terminal-card max-w-md mx-auto">
+          <div className="terminal-header flex items-center gap-2">
+            <span className="text-signal-sell">ACCESS_DENIED</span>
+            <span className="ml-auto text-[9px] opacity-60">view_limit.tsx</span>
+          </div>
+          <div className="p-8 text-center">
+            <div className="w-16 h-16 bg-signal-sell/20 border border-signal-sell/30 flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-signal-sell" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <h1 className="text-xl font-bold text-foreground mb-2">
+              오늘의 무료 조회를 모두 사용했습니다
+            </h1>
+            <p className="text-sm text-muted-foreground mb-6">
+              내일이 되면 무료 조회가 다시 충전됩니다.
+              <br />
+              후원하시면 무제한으로 이용하실 수 있습니다.
+            </p>
+            <div className="space-y-2">
+              <a
+                href="https://buymeacoffee.com/atototo"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 w-full bg-model-b hover:bg-model-b/90 text-white font-bold py-3 px-4 text-sm uppercase tracking-wider transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                </svg>
+                Buy Me a Coffee
+              </a>
+              <Link
+                href="/stocks"
+                className="flex items-center justify-center gap-2 w-full bg-secondary hover:bg-secondary/80 text-foreground font-medium py-3 px-4 text-sm transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                종목 목록으로 돌아가기
+              </Link>
+            </div>
           </div>
         </div>
       </div>

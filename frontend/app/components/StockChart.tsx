@@ -69,13 +69,13 @@ const PERIOD_DAYS: Record<PeriodType, number> = {
   "1Y": 365,
 };
 
-// 모델별 색상 팔레트
+// 모델별 색상 팔레트 (Bloomberg Terminal 스타일)
 const MODEL_COLORS = [
-  "#3b82f6", // 파란색 (Model 1)
-  "#10b981", // 초록색 (Model 2)
-  "#f59e0b", // 주황색
-  "#8b5cf6", // 보라색
-  "#ec4899", // 핑크색
+  "#00d4ff", // model-a (시안)
+  "#ff8c00", // model-b (오렌지)
+  "#22c55e", // signal-buy (초록)
+  "#a855f7", // 보라색
+  "#f472b6", // 핑크색
 ];
 
 // Helper to get model color
@@ -477,7 +477,7 @@ export default function StockChart({ stockCode }: StockChartProps) {
     return MODEL_COLORS[index % MODEL_COLORS.length];
   };
 
-  // Custom Tooltip
+  // Custom Tooltip (Bloomberg Terminal 스타일)
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
@@ -486,42 +486,41 @@ export default function StockChart({ stockCode }: StockChartProps) {
       // Historical data exists
       if (data.open !== null) {
         return (
-          <div className="bg-white p-4 border border-gray-300 rounded-lg shadow-lg max-w-xs" style={{ pointerEvents: 'none' }}>
-            <p className="font-semibold text-gray-900 mb-2">
+          <div className="bg-[#1a1a1a] p-3 border border-[#333] shadow-lg max-w-xs" style={{ pointerEvents: 'none' }}>
+            <p className="font-mono font-bold text-primary text-xs mb-2">
               {date.toLocaleDateString("ko-KR")}
             </p>
-            <div className="space-y-1 text-sm">
-              <p className="text-gray-700">
-                <span className="font-medium">시가:</span> {data.open.toLocaleString()}원
+            <div className="space-y-1 text-[11px] font-mono">
+              <p className="text-muted-foreground">
+                <span className="text-foreground">시가:</span> {data.open.toLocaleString()}원
               </p>
-              <p className="text-gray-700">
-                <span className="font-medium">고가:</span> {data.high.toLocaleString()}원
+              <p className="text-signal-sell">
+                <span className="text-foreground">고가:</span> {data.high.toLocaleString()}원
               </p>
-              <p className="text-gray-700">
-                <span className="font-medium">저가:</span> {data.low.toLocaleString()}원
+              <p className="text-model-a">
+                <span className="text-foreground">저가:</span> {data.low.toLocaleString()}원
               </p>
-              <p className="text-gray-700 font-semibold">
-                <span className="font-medium">종가:</span> {data.close.toLocaleString()}원
+              <p className="text-signal-buy font-bold">
+                <span className="text-foreground">종가:</span> {data.close.toLocaleString()}원
               </p>
-              <p className="text-gray-700 pt-2 border-t border-gray-200">
-                <span className="font-medium">거래량:</span> {data.volume.toLocaleString()}
+              <p className="text-muted-foreground pt-1 border-t border-[#333]">
+                <span className="text-foreground">거래량:</span> {data.volume.toLocaleString()}
               </p>
             </div>
           </div>
         );
       }
 
-      // Future data (Consensus targets)
       // Future data (Model predictions)
       const hasPrediction = models.some(m => data[`prediction_${m.id}`] !== undefined);
 
       if (hasPrediction) {
         return (
-          <div className="bg-white p-4 border border-gray-300 rounded-lg shadow-lg max-w-xs" style={{ pointerEvents: 'none' }}>
-            <p className="font-semibold text-gray-900 mb-2">
+          <div className="bg-[#1a1a1a] p-3 border border-[#333] shadow-lg max-w-xs" style={{ pointerEvents: 'none' }}>
+            <p className="font-mono font-bold text-model-b text-xs mb-2">
               {date.toLocaleDateString("ko-KR")} (예측)
             </p>
-            <div className="space-y-1 text-sm">
+            <div className="space-y-1 text-[11px] font-mono">
               {models.map(model => {
                 const pred = data[`prediction_${model.id}`];
                 if (pred === undefined || pred === null) return null;
@@ -557,9 +556,9 @@ export default function StockChart({ stockCode }: StockChartProps) {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow p-6 mb-6">
+      <div className="terminal-card">
         <div className="flex items-center justify-center h-96">
-          <div className="text-gray-500">차트 로딩 중...</div>
+          <div className="text-muted-foreground font-mono text-sm">차트 로딩 중...</div>
         </div>
       </div>
     );
@@ -567,9 +566,9 @@ export default function StockChart({ stockCode }: StockChartProps) {
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg shadow p-6 mb-6">
+      <div className="terminal-card">
         <div className="flex items-center justify-center h-96">
-          <div className="text-red-600">{error}</div>
+          <div className="text-signal-sell font-mono text-sm">{error}</div>
         </div>
       </div>
     );
@@ -577,40 +576,43 @@ export default function StockChart({ stockCode }: StockChartProps) {
 
   if (data.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow p-6 mb-6">
+      <div className="terminal-card">
         <div className="flex items-center justify-center h-96">
-          <div className="text-gray-500">주가 데이터가 없습니다</div>
+          <div className="text-muted-foreground font-mono text-sm">주가 데이터가 없습니다</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg shadow p-6 mb-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4 md:gap-0">
-        <h2 className="text-xl font-bold text-gray-900">
-          📈 주가 차트 {reports.length > 0 && <span className="text-sm font-normal text-gray-600">with AI 리포트 ({reports.length}건)</span>}
-        </h2>
+    <div className="terminal-card">
+      <div className="terminal-header flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span>주가 차트</span>
+          {reports.length > 0 && (
+            <span className="text-[10px] font-normal text-muted-foreground">with AI 리포트 ({reports.length}건)</span>
+          )}
+        </div>
 
         {/* 기간 선택 버튼 */}
-        <div className="flex gap-2 items-center self-end md:self-auto overflow-x-auto max-w-full pb-1 md:pb-0">
+        <div className="flex gap-1 items-center overflow-x-auto">
           <button
             onClick={() => setShowMarkers(!showMarkers)}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors border whitespace-nowrap ${showMarkers
-              ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
-              : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
+            className={`px-2 py-1 text-[10px] font-medium transition-colors border whitespace-nowrap ${showMarkers
+              ? "bg-primary/20 text-primary border-primary/30"
+              : "bg-secondary text-muted-foreground border-border hover:text-foreground"
               }`}
           >
             {showMarkers ? "마커 숨기기" : "마커 보이기"}
           </button>
-          <div className="h-4 w-px bg-gray-300 mx-1 flex-shrink-0" />
+          <div className="h-3 w-px bg-border mx-1 flex-shrink-0" />
           {(Object.keys(PERIOD_DAYS) as PeriodType[]).map((p) => (
             <button
               key={p}
               onClick={() => setPeriod(p)}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${period === p
-                ? "bg-indigo-600 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+              className={`px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${period === p
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary text-muted-foreground hover:text-foreground"
                 }`}
             >
               {p}
@@ -621,26 +623,26 @@ export default function StockChart({ stockCode }: StockChartProps) {
 
       {/* 모델 범례 */}
       {models.length > 0 && (
-        <div className="mb-4 p-3 bg-gray-50 rounded-lg">
-          <p className="text-sm font-medium text-gray-700 mb-2">AI 모델 범례:</p>
-          <div className="flex flex-wrap gap-3">
+        <div className="px-3 py-2 border-b border-border bg-secondary/30">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">AI 모델 범례:</p>
+          <div className="flex flex-wrap gap-4">
             {models.map((model) => (
-              <div key={model.id} className="flex items-center gap-2">
+              <div key={model.id} className="flex items-center gap-1.5">
                 <div
-                  className="w-3 h-3 rounded-full"
+                  className="w-2.5 h-2.5 rounded-full"
                   style={{ backgroundColor: getModelColor(model.id) }}
                 />
-                <span className="text-sm text-gray-600">{model.name}</span>
+                <span className="text-xs text-foreground font-mono">{model.name}</span>
               </div>
             ))}
           </div>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-[10px] text-muted-foreground mt-2">
             💡 차트의 점을 클릭하면 AI 리포트 상세 정보를 볼 수 있습니다
           </p>
         </div>
       )}
 
-      <div style={{ width: "100%", height: 450 }}>
+      <div style={{ width: "100%", height: 450 }} className="p-3">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             key={extendedData.length}
@@ -652,8 +654,8 @@ export default function StockChart({ stockCode }: StockChartProps) {
           >
             <defs>
               <linearGradient id="colorVolume" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#8884d8" stopOpacity={0.8} />
-                <stop offset="95%" stopColor="#8884d8" stopOpacity={0.1} />
+                <stop offset="5%" stopColor="#00d4ff" stopOpacity={0.4} />
+                <stop offset="95%" stopColor="#00d4ff" stopOpacity={0.05} />
               </linearGradient>
             </defs>
 
@@ -663,13 +665,13 @@ export default function StockChart({ stockCode }: StockChartProps) {
                 yAxisId="price"
                 x1={extendedData[futureStartIndex].date}
                 x2={extendedData[futureStartIndex + 7].date}
-                fill="#8b5cf6"
-                fillOpacity={0.1}
+                fill="#22c55e"
+                fillOpacity={0.08}
                 label={{
                   value: "단기 예측",
                   position: "insideTop",
-                  fill: "#8b5cf6",
-                  fontSize: 12,
+                  fill: "#22c55e",
+                  fontSize: 11,
                   fontWeight: "bold"
                 }}
               />
@@ -680,25 +682,27 @@ export default function StockChart({ stockCode }: StockChartProps) {
                 yAxisId="price"
                 x1={extendedData[futureStartIndex + 7].date}
                 x2={extendedData[extendedData.length - 1].date}
-                fill="#f59e0b"
-                fillOpacity={0.1}
+                fill="#ff8c00"
+                fillOpacity={0.08}
                 label={{
                   value: "중기 예측",
                   position: "insideTop",
-                  fill: "#f59e0b",
-                  fontSize: 12,
+                  fill: "#ff8c00",
+                  fontSize: 11,
                   fontWeight: "bold"
                 }}
               />
             )}
 
-            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
 
             <XAxis
               dataKey="date"
               tickFormatter={formatDate}
-              stroke="#6b7280"
-              style={{ fontSize: "12px" }}
+              stroke="#666"
+              tick={{ fill: '#888', fontSize: 11 }}
+              tickLine={{ stroke: '#444' }}
+              axisLine={{ stroke: '#444' }}
               ticks={getXAxisTicks().filter((_, i, arr) => {
                 // Mobile: Show fewer ticks (e.g., every 2nd or 3rd tick from the original set)
                 if (isMobile) {
@@ -713,9 +717,11 @@ export default function StockChart({ stockCode }: StockChartProps) {
             <YAxis
               yAxisId="price"
               tickFormatter={formatPrice}
-              stroke="#6b7280"
-              style={{ fontSize: "12px" }}
-              width={isMobile ? 40 : 80} // Reduced width further for mobile
+              stroke="#666"
+              tick={{ fill: '#888', fontSize: 11 }}
+              tickLine={{ stroke: '#444' }}
+              axisLine={{ stroke: '#444' }}
+              width={isMobile ? 40 : 80}
               domain={['auto', (dataMax: number) => Math.round(dataMax * 1.15)]}
             />
 
@@ -724,11 +730,13 @@ export default function StockChart({ stockCode }: StockChartProps) {
               yAxisId="volume"
               orientation="right"
               tickFormatter={formatVolume}
-              stroke="#6b7280"
-              style={{ fontSize: "12px" }}
-              width={isMobile ? 0 : 60} // Zero width on mobile
-              hide={isMobile} // Visually hide on mobile
-              label={isMobile ? undefined : { value: '거래량', angle: 90, position: 'insideRight', offset: 10, style: { fill: '#6b7280', fontSize: '12px' } }}
+              stroke="#666"
+              tick={{ fill: '#888', fontSize: 11 }}
+              tickLine={{ stroke: '#444' }}
+              axisLine={{ stroke: '#444' }}
+              width={isMobile ? 0 : 60}
+              hide={isMobile}
+              label={isMobile ? undefined : { value: '거래량', angle: 90, position: 'insideRight', offset: 10, style: { fill: '#666', fontSize: '11px' } }}
             />
 
             <Tooltip
@@ -756,10 +764,10 @@ export default function StockChart({ stockCode }: StockChartProps) {
               type="monotone"
               dataKey="high"
               stroke="#ef4444"
-              strokeWidth={isMobile ? 0.5 : 1} // Thinner on mobile
+              strokeWidth={isMobile ? 0.5 : 1}
               dot={false}
               name="고가"
-              opacity={0.5}
+              opacity={0.4}
               connectNulls
             />
 
@@ -768,11 +776,11 @@ export default function StockChart({ stockCode }: StockChartProps) {
               yAxisId="price"
               type="monotone"
               dataKey="low"
-              stroke="#3b82f6"
-              strokeWidth={isMobile ? 0.5 : 1} // Thinner on mobile
+              stroke="#00d4ff"
+              strokeWidth={isMobile ? 0.5 : 1}
               dot={false}
               name="저가"
-              opacity={0.5}
+              opacity={0.4}
               connectNulls
             />
 
@@ -781,8 +789,8 @@ export default function StockChart({ stockCode }: StockChartProps) {
               yAxisId="price"
               type="monotone"
               dataKey="close"
-              stroke="#10b981"
-              strokeWidth={isMobile ? 1.5 : 2} // Slightly thinner on mobile
+              stroke="#22c55e"
+              strokeWidth={isMobile ? 1.5 : 2}
               dot={false}
               name="종가"
               connectNulls
@@ -947,74 +955,74 @@ export default function StockChart({ stockCode }: StockChartProps) {
 
       {/* 선택된 리포트 상세 정보 */}
       {showMarkers && selectedReport && (
-        <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <div className="m-3 p-3 bg-secondary/50 border border-border">
           <div className="flex justify-between items-start mb-3">
             <div>
-              <h3 className="font-semibold text-gray-900 text-lg">
-                🤖 {selectedReport.model_name} AI 투자 리포트
+              <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
+                <span className="text-primary">{selectedReport.model_name}</span> AI 투자 리포트
               </h3>
-              <p className="text-sm text-gray-600 mt-1">
-                생성일: {selectedReport.generated_at && new Date(selectedReport.generated_at).toLocaleString("ko-KR")}
+              <p className="text-[10px] text-muted-foreground font-mono mt-1">
+                {selectedReport.generated_at && new Date(selectedReport.generated_at).toLocaleString("ko-KR")}
               </p>
             </div>
             <button
               onClick={() => setSelectedReport(null)}
-              className="text-gray-500 hover:text-gray-700 text-xl"
+              className="text-muted-foreground hover:text-foreground text-sm"
             >
               ✕
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             {/* 종합 의견 */}
             {selectedReport.overall_summary && (
-              <div className="p-3 bg-white rounded border-l-4" style={{ borderLeftColor: getModelColor(selectedReport.model_id) }}>
-                <p className="font-medium text-gray-900 mb-1 text-sm">📋 종합 의견</p>
-                <p className="text-sm text-gray-700">{selectedReport.overall_summary}</p>
+              <div className="p-2 bg-background border-l-2" style={{ borderLeftColor: getModelColor(selectedReport.model_id) }}>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">종합 의견</p>
+                <p className="text-xs text-foreground">{selectedReport.overall_summary}</p>
               </div>
             )}
 
             {/* 최종 추천 */}
             {selectedReport.recommendation && (
-              <div className="p-3 bg-white rounded border-l-4 border-indigo-400">
-                <p className="font-medium text-gray-900 mb-1 text-sm">🎯 최종 추천</p>
-                <p className="text-sm text-gray-700 font-medium">{selectedReport.recommendation}</p>
+              <div className="p-2 bg-background border-l-2 border-primary">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">최종 추천</p>
+                <p className="text-xs text-primary font-bold">{selectedReport.recommendation}</p>
               </div>
             )}
 
             {/* 투자 전략 */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
               {selectedReport.short_term_scenario && (
-                <div className="p-2 bg-white rounded border border-red-200">
-                  <p className="text-xs font-medium text-red-700 mb-1">단기 (1일~1주)</p>
-                  <p className="text-xs text-gray-600">{selectedReport.short_term_scenario}</p>
+                <div className="p-2 bg-background border border-signal-sell/30">
+                  <p className="text-[10px] font-bold text-signal-sell mb-1">단기 1W</p>
+                  <p className="text-[10px] text-muted-foreground line-clamp-2">{selectedReport.short_term_scenario}</p>
                   {selectedReport.short_term_target_price && (
-                    <p className="text-xs text-red-600 mt-1 font-medium">
-                      목표: {selectedReport.short_term_target_price.toLocaleString()}원
+                    <p className="text-xs text-signal-sell mt-1 font-mono font-bold">
+                      → {selectedReport.short_term_target_price.toLocaleString()}원
                     </p>
                   )}
                 </div>
               )}
 
               {selectedReport.medium_term_scenario && (
-                <div className="p-2 bg-white rounded border border-yellow-200">
-                  <p className="text-xs font-medium text-yellow-700 mb-1">중기 (1주~1개월)</p>
-                  <p className="text-xs text-gray-600">{selectedReport.medium_term_scenario}</p>
+                <div className="p-2 bg-background border border-model-b/30">
+                  <p className="text-[10px] font-bold text-model-b mb-1">중기 1M</p>
+                  <p className="text-[10px] text-muted-foreground line-clamp-2">{selectedReport.medium_term_scenario}</p>
                   {selectedReport.medium_term_target_price && (
-                    <p className="text-xs text-yellow-600 mt-1 font-medium">
-                      목표: {selectedReport.medium_term_target_price.toLocaleString()}원
+                    <p className="text-xs text-model-b mt-1 font-mono font-bold">
+                      → {selectedReport.medium_term_target_price.toLocaleString()}원
                     </p>
                   )}
                 </div>
               )}
 
               {selectedReport.long_term_scenario && (
-                <div className="p-2 bg-white rounded border border-green-200">
-                  <p className="text-xs font-medium text-green-700 mb-1">장기 (1개월 이상)</p>
-                  <p className="text-xs text-gray-600">{selectedReport.long_term_scenario}</p>
+                <div className="p-2 bg-background border border-signal-buy/30">
+                  <p className="text-[10px] font-bold text-signal-buy mb-1">장기 3M+</p>
+                  <p className="text-[10px] text-muted-foreground line-clamp-2">{selectedReport.long_term_scenario}</p>
                   {selectedReport.long_term_target_price && (
-                    <p className="text-xs text-green-600 mt-1 font-medium">
-                      목표: {selectedReport.long_term_target_price.toLocaleString()}원
+                    <p className="text-xs text-signal-buy mt-1 font-mono font-bold">
+                      → {selectedReport.long_term_target_price.toLocaleString()}원
                     </p>
                   )}
                 </div>
@@ -1022,16 +1030,14 @@ export default function StockChart({ stockCode }: StockChartProps) {
             </div>
 
             {/* 리스크 & 기회 요인 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {Array.isArray(selectedReport.risk_factors) && selectedReport.risk_factors.length > 0 && (
-                <div className="p-3 bg-white rounded">
-                  <p className="font-medium text-orange-700 mb-2 text-sm flex items-center">
-                    <span className="mr-1">⚠️</span> 리스크 요인
-                  </p>
-                  <ul className="space-y-1">
+                <div className="p-2 bg-background">
+                  <p className="text-[10px] font-bold text-signal-sell uppercase tracking-wider mb-1">리스크</p>
+                  <ul className="space-y-0.5">
                     {selectedReport.risk_factors.slice(0, 3).map((risk, idx) => (
-                      <li key={idx} className="text-xs text-gray-600 flex items-start">
-                        <span className="mr-1">•</span>
+                      <li key={idx} className="text-[10px] text-muted-foreground flex items-start">
+                        <span className="mr-1 text-signal-sell">•</span>
                         <span>{risk}</span>
                       </li>
                     ))}
@@ -1040,14 +1046,12 @@ export default function StockChart({ stockCode }: StockChartProps) {
               )}
 
               {Array.isArray(selectedReport.opportunity_factors) && selectedReport.opportunity_factors.length > 0 && (
-                <div className="p-3 bg-white rounded">
-                  <p className="font-medium text-teal-700 mb-2 text-sm flex items-center">
-                    <span className="mr-1">💡</span> 기회 요인
-                  </p>
-                  <ul className="space-y-1">
+                <div className="p-2 bg-background">
+                  <p className="text-[10px] font-bold text-signal-buy uppercase tracking-wider mb-1">기회 요인</p>
+                  <ul className="space-y-0.5">
                     {selectedReport.opportunity_factors.slice(0, 3).map((opp, idx) => (
-                      <li key={idx} className="text-xs text-gray-600 flex items-start">
-                        <span className="mr-1">•</span>
+                      <li key={idx} className="text-[10px] text-muted-foreground flex items-start">
+                        <span className="mr-1 text-signal-buy">•</span>
                         <span>{opp}</span>
                       </li>
                     ))}
@@ -1057,13 +1061,13 @@ export default function StockChart({ stockCode }: StockChartProps) {
             </div>
 
             {/* 신뢰도 정보 */}
-            <div className="flex items-center gap-3 text-xs text-gray-600">
+            <div className="flex items-center gap-4 text-[10px] text-muted-foreground pt-2 border-t border-border">
               <span>
-                신뢰도: <span className="font-medium">{selectedReport.confidence_level || '-'}</span>
+                신뢰도: <span className="font-mono text-foreground">{selectedReport.confidence_level || '-'}</span>
               </span>
               {selectedReport.data_completeness_score !== null && (
                 <span>
-                  데이터 완전도: <span className="font-medium">{(selectedReport.data_completeness_score * 100).toFixed(0)}%</span>
+                  완전도: <span className="font-mono text-foreground">{(selectedReport.data_completeness_score * 100).toFixed(0)}%</span>
                 </span>
               )}
             </div>
@@ -1072,27 +1076,27 @@ export default function StockChart({ stockCode }: StockChartProps) {
       )}
 
       {/* 차트 통계 */}
-      <div className="mt-4 pt-4 border-t border-gray-200">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+      <div className="p-3 border-t border-border bg-secondary/30">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="text-center">
-            <p className="text-gray-600">데이터 포인트</p>
-            <p className="font-semibold text-gray-900">{data.length}일</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">데이터 포인트</p>
+            <p className="font-mono font-bold text-foreground">{data.length}일</p>
           </div>
           <div className="text-center">
-            <p className="text-gray-600">최고가</p>
-            <p className="font-semibold text-red-600">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">최고가</p>
+            <p className="font-mono font-bold text-signal-sell">
               {Math.max(...data.map((d) => d.high)).toLocaleString()}원
             </p>
           </div>
           <div className="text-center">
-            <p className="text-gray-600">최저가</p>
-            <p className="font-semibold text-blue-600">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">최저가</p>
+            <p className="font-mono font-bold text-model-a">
               {Math.min(...data.map((d) => d.low)).toLocaleString()}원
             </p>
           </div>
           <div className="text-center">
-            <p className="text-gray-600">AI 리포트</p>
-            <p className="font-semibold text-indigo-600">{reports.length}건</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">AI 리포트</p>
+            <p className="font-mono font-bold text-primary">{reports.length}건</p>
           </div>
         </div>
       </div>

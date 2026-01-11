@@ -10,15 +10,9 @@ import {
   PowerOff,
   Zap,
   Settings2,
-  AlertCircle,
-  Database,
   Cloud,
-  ChevronRight
+  X,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -32,6 +26,19 @@ interface Model {
   description: string | null;
   created_at: string;
 }
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.03 }
+  }
+};
+
+const item = {
+  hidden: { y: 10, opacity: 0 },
+  show: { y: 0, opacity: 1 }
+};
 
 export default function ModelsPage() {
   const [models, setModels] = useState<Model[]>([]);
@@ -102,41 +109,51 @@ export default function ModelsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-8">
-        <div className="flex justify-between items-end">
-          <Skeleton className="h-20 w-1/3" />
-          <Skeleton className="h-10 w-32" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-64 rounded-xl" />
+      <div className="space-y-3">
+        <Skeleton className="h-16 w-full" />
+        <div className="grid grid-cols-3 gap-3">
+          {[...Array(3)].map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-extrabold font-heading text-white tracking-tight">
-            AI 엔진 <span className="gold-gradient bg-clip-text text-transparent">매니지먼트</span>
-          </h1>
-          <p className="text-muted-foreground mt-2 text-lg">분석 아키텍처를 구성하는 LLM 모델 라인업입니다.</p>
+    <motion.div
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-3"
+    >
+      {/* Header */}
+      <motion.div variants={item} className="terminal-card">
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-primary">AI 모델 관리</h1>
+            <p className="text-xs text-muted-foreground mt-1">분석 아키텍처를 구성하는 LLM 모델 라인업</p>
+          </div>
+          <button
+            onClick={() => setShowAddForm(!showAddForm)}
+            className={cn(
+              "px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2",
+              showAddForm
+                ? "bg-secondary text-muted-foreground"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
+            )}
+          >
+            {showAddForm ? (
+              <><X className="w-3.5 h-3.5" /> 취소</>
+            ) : (
+              <><Plus className="w-3.5 h-3.5" /> 모델 등록</>
+            )}
+          </button>
         </div>
-        <Button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className={cn(
-            "h-12 px-6 font-bold shadow-lg transition-all",
-            showAddForm ? "bg-slate-800 text-slate-400" : "gold-gradient text-slate-900"
-          )}
-        >
-          {showAddForm ? "취소" : <><Plus className="w-5 h-5 mr-2" /> 모델 등록</>}
-        </Button>
-      </div>
+      </motion.div>
 
+      {/* Add Form */}
       <AnimatePresence>
         {showAddForm && (
           <motion.div
@@ -145,152 +162,196 @@ export default function ModelsPage() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <Card className="border-primary/20 bg-primary/5">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-primary" /> 새 인사이트 엔진 등록
-                </CardTitle>
-                <CardDescription>연동할 LLM 프로바이더와 식별자를 입력하세요.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleAddModel} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Model Name</label>
-                    <Input
+            <div className="terminal-card">
+              <div className="terminal-header flex items-center gap-2">
+                <Zap className="w-3.5 h-3.5 text-primary" />
+                <span>새 모델 등록</span>
+              </div>
+              <form onSubmit={handleAddModel} className="p-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="space-y-1">
+                    <label className="data-label">Model Name</label>
+                    <input
                       placeholder="e.g. GPT-4o"
                       value={formData.name}
                       onChange={e => setFormData({ ...formData, name: e.target.value })}
                       required
-                      className="bg-white/5 border-white/10"
+                      className="w-full px-2 py-1.5 bg-secondary/50 border border-border text-sm font-mono outline-none focus:border-primary transition-colors"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Provider</label>
+                  <div className="space-y-1">
+                    <label className="data-label">Provider</label>
                     <select
                       value={formData.provider}
                       onChange={e => setFormData({ ...formData, provider: e.target.value })}
-                      className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-md text-sm focus:ring-1 focus:ring-primary outline-none"
+                      className="w-full px-2 py-1.5 bg-secondary/50 border border-border text-sm font-mono outline-none focus:border-primary transition-colors"
                     >
                       <option value="openrouter">OpenRouter</option>
                       <option value="openai">OpenAI</option>
                     </select>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Identifier</label>
-                    <Input
+                  <div className="space-y-1">
+                    <label className="data-label">Identifier</label>
+                    <input
                       placeholder="e.g. gpt-4o-2024-05-13"
                       value={formData.model_identifier}
                       onChange={e => setFormData({ ...formData, model_identifier: e.target.value })}
                       required
-                      className="bg-white/5 border-white/10"
+                      className="w-full px-2 py-1.5 bg-secondary/50 border border-border text-sm font-mono outline-none focus:border-primary transition-colors"
                     />
                   </div>
                   <div className="flex items-end">
-                    <Button type="submit" className="w-full h-10 gold-gradient text-slate-900 font-bold">등록 실행</Button>
+                    <button
+                      type="submit"
+                      className="w-full px-4 py-1.5 bg-signal-buy text-white text-xs font-bold uppercase tracking-wider hover:bg-signal-buy/90 transition-colors"
+                    >
+                      등록 실행
+                    </button>
                   </div>
-                </form>
-              </CardContent>
-            </Card>
+                </div>
+              </form>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[
-          { label: "Active Models", value: models.filter(m => m.is_active).length, icon: Power, color: "text-emerald-400" },
-          { label: "Providers", value: new Set(models.map(m => m.provider)).size, icon: Cloud, color: "text-blue-400" },
-          { label: "Model Architecture", value: "Mixed", icon: Cpu, color: "text-purple-400" }
-        ].map((stat, i) => (
-          <Card key={i} className="bg-white/5 border-white/5">
-            <div className="p-6 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{stat.label}</p>
-                <p className={cn("text-3xl font-extrabold font-mono mt-1", stat.color)}>{stat.value}</p>
+      <motion.div variants={item} className="terminal-grid grid-cols-3">
+        <div className="terminal-cell">
+          <div className="flex items-center gap-2 mb-1">
+            <Power className="w-3.5 h-3.5 text-signal-buy" />
+            <span className="data-label">활성 모델</span>
+          </div>
+          <p className="text-2xl font-bold font-mono text-signal-buy">
+            {models.filter(m => m.is_active).length}
+          </p>
+        </div>
+        <div className="terminal-cell">
+          <div className="flex items-center gap-2 mb-1">
+            <Cloud className="w-3.5 h-3.5 text-model-a" />
+            <span className="data-label">프로바이더</span>
+          </div>
+          <p className="text-2xl font-bold font-mono text-model-a">
+            {new Set(models.map(m => m.provider)).size}
+          </p>
+        </div>
+        <div className="terminal-cell">
+          <div className="flex items-center gap-2 mb-1">
+            <Cpu className="w-3.5 h-3.5 text-model-b" />
+            <span className="data-label">총 모델</span>
+          </div>
+          <p className="text-2xl font-bold font-mono text-model-b">
+            {models.length}
+          </p>
+        </div>
+      </motion.div>
+
+      {/* Models Table */}
+      <motion.div variants={item} className="terminal-card">
+        <div className="terminal-header flex items-center gap-2">
+          <Bot className="w-3.5 h-3.5 text-primary" />
+          <span>모델 목록</span>
+          <span className="ml-auto text-[9px] opacity-60">{models.length}개 등록</span>
+        </div>
+
+        {/* Table Header */}
+        <div className="grid grid-cols-12 gap-2 px-3 py-2 border-b border-border text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="col-span-1">상태</div>
+          <div className="col-span-3">모델명</div>
+          <div className="col-span-2">프로바이더</div>
+          <div className="col-span-4">식별자</div>
+          <div className="col-span-2 text-right">액션</div>
+        </div>
+
+        {/* Table Body */}
+        <div className="divide-y divide-border">
+          {models.map((model, i) => (
+            <motion.div
+              key={model.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: i * 0.02 }}
+              className={cn(
+                "grid grid-cols-12 gap-2 px-3 py-3 items-center transition-colors",
+                model.is_active ? "hover:bg-secondary/30" : "opacity-50"
+              )}
+            >
+              {/* Status */}
+              <div className="col-span-1">
+                <button
+                  onClick={() => handleToggleActive(model.id)}
+                  className={cn(
+                    "w-8 h-8 flex items-center justify-center transition-colors",
+                    model.is_active
+                      ? "text-signal-buy bg-signal-buy/10 hover:bg-signal-buy/20"
+                      : "text-muted-foreground bg-secondary hover:bg-secondary/80"
+                  )}
+                >
+                  {model.is_active ? (
+                    <Power className="w-4 h-4" />
+                  ) : (
+                    <PowerOff className="w-4 h-4" />
+                  )}
+                </button>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
-                <stat.icon className={cn("w-6 h-6", stat.color)} />
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
 
-      {/* Models Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {models.map((model) => (
-          <motion.div
-            key={model.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Card className={cn(
-              "h-full flex flex-col transition-all group overflow-hidden",
-              model.is_active ? "bg-slate-900/50 hover:border-primary/50" : "bg-black/40 grayscale opacity-60"
-            )}>
-              <div className="absolute top-0 left-0 w-1 h-full transition-all group-hover:w-2" style={{ backgroundColor: model.is_active ? '#eab308' : '#334155' }} />
-
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <CardTitle className="text-xl">{model.name}</CardTitle>
-                      <Badge variant={model.provider === 'openai' ? 'info' : 'secondary'} className="text-[9px] uppercase tracking-tighter">
-                        {model.provider}
-                      </Badge>
-                    </div>
-                    <CardDescription className="font-mono text-[10px] break-all opacity-60">ID: {model.model_identifier}</CardDescription>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleToggleActive(model.id)}
-                    className={cn(
-                      "rounded-full h-8 w-8",
-                      model.is_active ? "text-emerald-400 bg-emerald-400/10 hover:bg-emerald-400/20" : "text-slate-500 bg-slate-500/10"
-                    )}
-                  >
-                    {model.is_active ? <Power className="w-4 h-4" /> : <PowerOff className="w-4 h-4" />}
-                  </Button>
-                </div>
-              </CardHeader>
-
-              <CardContent className="flex-1">
-                <p className="text-sm text-slate-400 line-clamp-3">
-                  {model.description || "해당 모델에 대한 설명이 등록되지 않았습니다. 분석 로직에서 이 모델을 사용하여 주식 동향을 파악합니다."}
+              {/* Model Name */}
+              <div className="col-span-3">
+                <p className="text-sm font-medium text-foreground">{model.name}</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {model.is_active ? (
+                    <span className="text-signal-buy">● ACTIVE</span>
+                  ) : (
+                    <span className="text-muted-foreground">○ INACTIVE</span>
+                  )}
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Badge variant="outline" className="text-[10px] border-white/5 hover:bg-white/5 font-normal">NLP Analysis</Badge>
-                  <Badge variant="outline" className="text-[10px] border-white/5 hover:bg-white/5 font-normal">Impact Scoring</Badge>
-                  {model.is_active && <Badge variant="outline" className="text-[10px] border-primary/20 bg-primary/5 text-primary">Active Run</Badge>}
-                </div>
-              </CardContent>
+              </div>
 
-              <CardFooter className="bg-white/5 px-6 py-4 flex justify-between items-center">
-                <div className="text-[10px] text-slate-500 font-bold uppercase tracking-widest flex items-center gap-2">
-                  <Settings2 className="w-3 h-3" /> System Node
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
+              {/* Provider */}
+              <div className="col-span-2">
+                <span className={cn(
+                  "text-[10px] px-1.5 py-0.5 font-bold uppercase tracking-wider",
+                  model.provider === 'openai'
+                    ? "bg-model-a/20 text-model-a"
+                    : "bg-model-b/20 text-model-b"
+                )}>
+                  {model.provider}
+                </span>
+              </div>
+
+              {/* Identifier */}
+              <div className="col-span-4">
+                <p className="text-xs font-mono text-muted-foreground truncate">
+                  {model.model_identifier}
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="col-span-2 flex items-center justify-end gap-1">
+                <button
                   onClick={() => handleDeleteModel(model.id, model.name)}
-                  className="text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                  className="w-8 h-8 flex items-center justify-center text-signal-sell/60 hover:text-signal-sell hover:bg-signal-sell/10 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
-                </Button>
-              </CardFooter>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
-
-      {models.length === 0 && (
-        <div className="p-20 text-center rounded-3xl border border-dashed border-white/10 bg-white/5">
-          <Bot className="w-12 h-12 text-slate-700 mx-auto mb-4" />
-          <p className="text-slate-400 text-lg font-medium">구성된 모델이 존재하지 않습니다.</p>
-          <Button variant="link" onClick={() => setShowAddForm(true)} className="mt-2">엔진 등록 시작하기</Button>
+                </button>
+              </div>
+            </motion.div>
+          ))}
         </div>
-      )}
-    </div>
+
+        {models.length === 0 && (
+          <div className="p-12 text-center">
+            <Bot className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+            <p className="text-sm text-muted-foreground">등록된 모델이 없습니다</p>
+            <button
+              onClick={() => setShowAddForm(true)}
+              className="mt-3 text-xs text-primary hover:underline"
+            >
+              모델 등록하기
+            </button>
+          </div>
+        )}
+      </motion.div>
+    </motion.div>
   );
 }

@@ -3,32 +3,47 @@
 @tailwind utilities;
 
 :root {
-  --background: 222 47% 11%;
-  --foreground: 210 40% 98%;
-  --card: 222 47% 13%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222 47% 11%;
-  --popover-foreground: 210 40% 98%;
+  /* Bloomberg Terminal Dark Theme */
+  --background: 220 20% 5%;
+  --foreground: 210 20% 92%;
+  --card: 220 18% 8%;
+  --card-foreground: 210 20% 92%;
+  --popover: 220 20% 5%;
+  --popover-foreground: 210 20% 92%;
   --primary: 48 96% 53%;
-  --primary-foreground: 222 47% 11%;
-  --secondary: 217 33% 17%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
+  --primary-foreground: 220 20% 5%;
+  --secondary: 220 15% 12%;
+  --secondary-foreground: 210 20% 92%;
+  --muted: 220 15% 12%;
+  --muted-foreground: 215 15% 50%;
   --accent: 180 100% 50%;
-  --accent-foreground: 222 47% 11%;
+  --accent-foreground: 220 20% 5%;
   --destructive: 0 63% 31%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 217 33% 17%;
-  --input: 217 33% 17%;
+  --destructive-foreground: 210 20% 92%;
+  --border: 220 15% 15%;
+  --input: 220 15% 12%;
   --ring: 48 96% 53%;
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
-  --chart-1: 180 100% 50%;
+  /* Model Colors */
+  --model-a: 187 100% 42%;
+  --model-b: 27 96% 61%;
+
+  /* Signal Colors */
+  --signal-buy: 152 100% 50%;
+  --signal-sell: 350 89% 60%;
+  --signal-hold: 45 93% 47%;
+
+  /* Price Colors (Korean: Red=Up, Blue=Down) */
+  --price-up: 350 89% 60%;
+  --price-down: 199 89% 48%;
+
+  /* Chart Colors */
+  --chart-1: 187 100% 42%;
   --chart-2: 48 96% 53%;
   --chart-3: 280 100% 70%;
-  --chart-4: 150 100% 50%;
-  --chart-5: 0 100% 60%;
+  --chart-4: 152 100% 50%;
+  --chart-5: 350 89% 60%;
 }
 
 * {
@@ -42,20 +57,138 @@ body {
 }
 
 @layer components {
+  /* Bloomberg Terminal Style Components */
+  .terminal-card {
+    @apply bg-card border border-border;
+  }
+
+  .terminal-header {
+    @apply px-3 py-2 bg-secondary border-b border-border text-[10px] font-bold text-muted-foreground uppercase tracking-wider;
+  }
+
+  .terminal-grid {
+    @apply grid gap-px bg-border;
+  }
+
+  .terminal-cell {
+    @apply bg-card p-3;
+  }
+
+  /* Data Display */
+  .data-label {
+    @apply text-[10px] font-semibold text-muted-foreground uppercase tracking-wide;
+  }
+
+  .data-value {
+    @apply font-mono text-lg font-semibold;
+  }
+
+  .data-value-lg {
+    @apply font-mono text-2xl font-bold;
+  }
+
+  /* Model Colors */
+  .model-a {
+    @apply text-[hsl(var(--model-a))];
+  }
+
+  .model-b {
+    @apply text-[hsl(var(--model-b))];
+  }
+
+  .model-a-bg {
+    @apply bg-[hsl(var(--model-a))]/10;
+  }
+
+  .model-b-bg {
+    @apply bg-[hsl(var(--model-b))]/10;
+  }
+
+  .model-a-border {
+    @apply border-[hsl(var(--model-a))];
+  }
+
+  .model-b-border {
+    @apply border-[hsl(var(--model-b))];
+  }
+
+  /* Signal Colors */
+  .signal-buy {
+    @apply text-[hsl(var(--signal-buy))];
+  }
+
+  .signal-sell {
+    @apply text-[hsl(var(--signal-sell))];
+  }
+
+  .signal-hold {
+    @apply text-[hsl(var(--signal-hold))];
+  }
+
+  /* Price Colors */
+  .price-up {
+    @apply text-[hsl(var(--price-up))];
+  }
+
+  .price-down {
+    @apply text-[hsl(var(--price-down))];
+  }
+
+  /* Section Headers */
+  .section-tag {
+    @apply font-mono text-[9px] font-bold px-1.5 py-0.5 bg-secondary text-muted-foreground;
+  }
+
+  .section-title {
+    @apply text-xs font-bold uppercase tracking-wide text-muted-foreground;
+  }
+
+  /* Legacy Glass Effects (keep for compatibility) */
   .glass {
     @apply bg-white/5 backdrop-blur-md border border-white/10;
   }
 
   .glass-card {
-    @apply bg-slate-900/50 backdrop-blur-xl border border-white/10 shadow-2xl;
+    @apply bg-card border border-border;
   }
 
   .neon-border {
-    @apply border-accent shadow-[0_0_15px_-3px_rgba(0, 255, 255, 0.3)];
+    @apply border-accent shadow-[0_0_15px_-3px_rgba(0,255,255,0.3)];
   }
 
   .gold-gradient {
     @apply bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600;
+  }
+
+  /* Tab Styles */
+  .tab-inactive {
+    @apply bg-background opacity-50 cursor-pointer hover:opacity-70 hover:bg-secondary transition-all;
+  }
+
+  .tab-active {
+    @apply bg-card opacity-100;
+  }
+
+  /* Strategy Period Colors */
+  .period-short {
+    @apply text-[hsl(var(--price-up))];
+  }
+
+  .period-mid {
+    @apply text-[hsl(var(--signal-hold))];
+  }
+
+  .period-long {
+    @apply text-[hsl(var(--signal-buy))];
+  }
+
+  /* Factor Lists */
+  .factor-opportunity {
+    @apply border-l-2 border-[hsl(var(--signal-buy))] pl-3;
+  }
+
+  .factor-risk {
+    @apply border-l-2 border-[hsl(var(--price-up))] pl-3;
   }
 }
 

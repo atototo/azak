@@ -3,11 +3,33 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/contexts/AuthContext";
-import { Cookie, TrendingUp, ShieldCheck, Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
+import {
+  Cookie,
+  TrendingUp,
+  ShieldCheck,
+  Zap,
+  Lock,
+  Mail,
+  ArrowRight,
+  Activity,
+  BarChart3,
+  Cpu,
+} from "lucide-react";
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  }
+};
+
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1 }
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,134 +56,241 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-slate-950 font-sans">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-background">
       {/* Left Side: Brand & Benefits */}
-      <div className="hidden lg:flex flex-col justify-center p-12 relative overflow-hidden bg-slate-900">
-        <div className="absolute inset-0 gold-gradient opacity-10 blur-3xl rounded-full -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px]" />
+      <div className="hidden lg:flex flex-col justify-center p-12 relative overflow-hidden bg-secondary/30">
+        {/* Grid Background */}
+        <div className="absolute inset-0 opacity-5">
+          <div className="absolute inset-0" style={{
+            backgroundImage: `
+              linear-gradient(to right, hsl(var(--primary)) 1px, transparent 1px),
+              linear-gradient(to bottom, hsl(var(--primary)) 1px, transparent 1px)
+            `,
+            backgroundSize: '40px 40px'
+          }} />
+        </div>
+
+        {/* Glow Effects */}
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-model-a/10 rounded-full blur-3xl" />
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          variants={container}
+          initial="hidden"
+          animate="show"
           className="relative z-10"
         >
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center shadow-2xl">
-              <Cookie className="w-7 h-7 text-slate-900" />
+          {/* Logo */}
+          <motion.div variants={item} className="flex items-center gap-3 mb-10">
+            <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+              <Cookie className="w-8 h-8 text-slate-900" />
             </div>
-            <h1 className="text-4xl font-bold font-heading gold-gradient bg-clip-text text-transparent">
-              아작 AZAK
-            </h1>
-          </div>
+            <div>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-amber-400 to-yellow-500 bg-clip-text text-transparent tracking-tight">
+                아작 AZAK
+              </h1>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest">
+                AI Stock Analysis Terminal
+              </p>
+            </div>
+          </motion.div>
 
-          <h2 className="text-5xl font-bold text-white mb-6 leading-tight">
-            AI와 함께 시장을 <br />
-            <span className="text-primary italic">아작아작</span> 씹어먹자!
-          </h2>
+          {/* Main Headline */}
+          <motion.div variants={item}>
+            <h2 className="text-4xl font-bold text-foreground mb-4 leading-tight font-mono">
+              <span className="text-primary">&gt;</span> AI와 함께 시장을
+              <br />
+              <span className="text-model-a">아작아작</span> 씹어먹자!
+            </h2>
+            <p className="text-muted-foreground text-sm mb-10 font-mono">
+              // Real-time AI-powered stock analysis platform
+            </p>
+          </motion.div>
 
-          <div className="space-y-6 mt-12">
+          {/* Features */}
+          <div className="space-y-4">
             {[
-              { icon: TrendingUp, text: "실시간 AI 기반 주식 상승률 예측" },
-              { icon: ShieldCheck, text: "데이터 기반의 안정적인 포트폴리오 제안" },
-              { icon: Zap, text: "초보자도 알기 쉬운 마켓 인사이트" }
-            ].map((item, i) => (
+              { icon: TrendingUp, text: "실시간 AI 기반 주식 상승률 예측", color: "text-signal-buy" },
+              { icon: ShieldCheck, text: "데이터 기반의 안정적인 포트폴리오 제안", color: "text-model-a" },
+              { icon: Zap, text: "초보자도 알기 쉬운 마켓 인사이트", color: "text-model-b" }
+            ].map((feature, i) => (
               <motion.div
                 key={i}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 + i * 0.1 }}
-                className="flex items-center gap-4 text-slate-300"
+                variants={item}
+                className="flex items-center gap-4 p-3 bg-background/50 border border-border hover:border-primary/50 transition-colors"
               >
-                <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center border border-white/10">
-                  <item.icon className="w-5 h-5 text-primary" />
+                <div className={cn(
+                  "w-10 h-10 flex items-center justify-center bg-secondary",
+                  feature.color
+                )}>
+                  <feature.icon className="w-5 h-5" />
                 </div>
-                <span className="text-lg font-medium">{item.text}</span>
+                <span className="text-sm text-foreground">{feature.text}</span>
               </motion.div>
             ))}
           </div>
+
+          {/* Stats Preview */}
+          <motion.div variants={item} className="mt-10 grid grid-cols-3 gap-3">
+            <div className="p-3 bg-background/30 border border-border">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Activity className="w-3 h-3 text-signal-buy" />
+                <span className="text-[9px] text-muted-foreground uppercase">Accuracy</span>
+              </div>
+              <p className="text-lg font-mono font-bold text-signal-buy">87.3%</p>
+            </div>
+            <div className="p-3 bg-background/30 border border-border">
+              <div className="flex items-center gap-1.5 mb-1">
+                <BarChart3 className="w-3 h-3 text-model-a" />
+                <span className="text-[9px] text-muted-foreground uppercase">Stocks</span>
+              </div>
+              <p className="text-lg font-mono font-bold text-model-a">500+</p>
+            </div>
+            <div className="p-3 bg-background/30 border border-border">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Cpu className="w-3 h-3 text-model-b" />
+                <span className="text-[9px] text-muted-foreground uppercase">AI Models</span>
+              </div>
+              <p className="text-lg font-mono font-bold text-model-b">Multi</p>
+            </div>
+          </motion.div>
         </motion.div>
 
-        {/* Decorative elements */}
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-          className="absolute right-[-100px] top-[10%] w-[300px] h-[300px] border border-white/5 rounded-full"
-        />
-        <motion.div
-          animate={{ rotate: -360 }}
-          transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-          className="absolute right-[-50px] bottom-[10%] w-[200px] h-[200px] border border-white/5 rounded-full"
-        />
+        {/* Decorative Terminal Lines */}
+        <div className="absolute bottom-8 left-12 right-12 font-mono text-[10px] text-muted-foreground/30 space-y-1">
+          <p>$ initializing market_analysis_engine...</p>
+          <p>$ loading ai_models: [gpt-4o, claude-3.5, gemini-2.0]</p>
+          <p className="text-signal-buy/50">$ system ready. awaiting authentication...</p>
+        </div>
       </div>
 
       {/* Right Side: Login Form */}
-      <div className="flex items-center justify-center p-6 sm:p-12 relative">
+      <div className="flex items-center justify-center p-6 sm:p-12 relative bg-background">
+        {/* Subtle Grid */}
+        <div className="absolute inset-0 opacity-[0.02]">
+          <div className="absolute inset-0" style={{
+            backgroundImage: `
+              linear-gradient(to right, hsl(var(--foreground)) 1px, transparent 1px),
+              linear-gradient(to bottom, hsl(var(--foreground)) 1px, transparent 1px)
+            `,
+            backgroundSize: '20px 20px'
+          }} />
+        </div>
+
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md"
+          transition={{ duration: 0.3 }}
+          className="w-full max-w-md relative z-10"
         >
-          <Card className="p-8 border-white/10 bg-slate-900/50 backdrop-blur-2xl shadow-2xl">
-            <div className="mb-8 lg:hidden flex flex-col items-center">
-              <div className="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center mb-4">
-                <Cookie className="w-7 h-7 text-slate-900" />
-              </div>
-              <h1 className="text-2xl font-bold font-heading text-white">아작 AZAK</h1>
+          {/* Mobile Logo */}
+          <div className="mb-8 lg:hidden flex flex-col items-center">
+            <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center mb-3 shadow-lg shadow-amber-500/20">
+              <Cookie className="w-8 h-8 text-slate-900" />
+            </div>
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-amber-400 to-yellow-500 bg-clip-text text-transparent">아작 AZAK</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest">
+              AI Stock Analysis Terminal
+            </p>
+          </div>
+
+          {/* Login Card */}
+          <div className="terminal-card">
+            <div className="terminal-header flex items-center gap-2">
+              <Lock className="w-3.5 h-3.5 text-primary" />
+              <span>Authentication</span>
+              <span className="ml-auto text-[9px] opacity-60">secure_login.sh</span>
             </div>
 
-            <div className="mb-8">
-              <h3 className="text-2xl font-bold text-white mb-2">반갑습니다!</h3>
-              <p className="text-slate-400">계정에 로그인하여 시작하세요.</p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-300 ml-1">이메일</label>
-                <Input
-                  type="email"
-                  required
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="bg-white/5 border-white/10 text-white h-12 px-4 focus:border-primary/50"
-                  disabled={loading}
-                />
+            <div className="p-6">
+              {/* Welcome Text */}
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-foreground mb-1">반갑습니다!</h3>
+                <p className="text-sm text-muted-foreground">계정에 로그인하여 시작하세요.</p>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex justify-between items-center ml-1">
-                  <label className="text-sm font-medium text-slate-300">비밀번호</label>
+              {/* Login Form */}
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Email Field */}
+                <div className="space-y-1.5">
+                  <label className="data-label flex items-center gap-1.5">
+                    <Mail className="w-3 h-3" />
+                    이메일
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="name@company.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={loading}
+                    className="w-full px-3 py-2.5 bg-secondary/50 border border-border text-sm font-mono outline-none focus:border-primary transition-colors placeholder:text-muted-foreground/50 disabled:opacity-50"
+                  />
                 </div>
-                <Input
-                  type="password"
-                  required
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="bg-white/5 border-white/10 text-white h-12 px-4 focus:border-primary/50"
-                  disabled={loading}
-                />
-              </div>
 
-              {error && (
-                <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive text-sm font-medium">
-                  {error}
+                {/* Password Field */}
+                <div className="space-y-1.5">
+                  <label className="data-label flex items-center gap-1.5">
+                    <Lock className="w-3 h-3" />
+                    비밀번호
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={loading}
+                    className="w-full px-3 py-2.5 bg-secondary/50 border border-border text-sm font-mono outline-none focus:border-primary transition-colors placeholder:text-muted-foreground/50 disabled:opacity-50"
+                  />
                 </div>
-              )}
 
-              <Button
-                type="submit"
-                className="w-full h-12 text-lg font-bold shadow-xl"
-                disabled={loading}
-              >
-                {loading ? "연결 중..." : "로그인"}
-              </Button>
-            </form>
+                {/* Error Message */}
+                {error && (
+                  <div className="p-3 bg-signal-sell/10 border border-signal-sell/30 text-signal-sell text-sm font-medium">
+                    {error}
+                  </div>
+                )}
 
-            <div className="mt-8 pt-8 border-t border-white/5 text-center text-sm text-slate-500">
-              <p>계정이 없으신가요?</p>
-              <p className="mt-1 text-slate-300 font-medium">관리자에게 승인 요청을 보내세요.</p>
+                {/* Submit Button */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={cn(
+                    "w-full py-3 text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all",
+                    loading
+                      ? "bg-secondary text-muted-foreground cursor-wait"
+                      : "bg-primary text-primary-foreground hover:bg-primary/90"
+                  )}
+                >
+                  {loading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      연결 중...
+                    </>
+                  ) : (
+                    <>
+                      로그인
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {/* Footer */}
+              <div className="mt-6 pt-6 border-t border-border text-center">
+                <p className="text-xs text-muted-foreground">계정이 없으신가요?</p>
+                <p className="mt-1 text-xs text-foreground">관리자에게 승인 요청을 보내세요.</p>
+              </div>
             </div>
-          </Card>
+          </div>
+
+          {/* Version Info */}
+          <div className="mt-4 text-center">
+            <p className="text-[10px] font-mono text-muted-foreground/50">
+              AZAK Terminal v2.0 | Powered by Multi-AI Engine
+            </p>
+          </div>
         </motion.div>
       </div>
     </div>
