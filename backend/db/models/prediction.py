@@ -90,6 +90,8 @@ class Prediction(Base):
         Index("idx_predictions_news_id", "news_id"),
         Index("idx_predictions_model_id", "model_id"),
         Index("idx_predictions_news_model", "news_id", "model_id"),
+        # Performance optimization for market momentum query (GROUP BY + sentiment aggregation)
+        Index("idx_predictions_stock_sentiment", "stock_code", "sentiment_direction"),
     )
 
     def __repr__(self) -> str:

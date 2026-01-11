@@ -546,7 +546,8 @@ async def get_market_momentum(db: Session = Depends(get_db)):
                                 key=lambda x: x[1]['amount'], reverse=True)[:3]
 
         # 3. AI 시그널이 많은 종목 TOP 5 (섹터 대신)
-        # 전체 기간 AI 시그널 많은 종목
+        # 최근 30일 AI 시그널 많은 종목 (성능 최적화)
+        thirty_days_ago = datetime.now() - timedelta(days=30)
         signal_counts = db.query(
             Prediction.stock_code,
             func.count(Prediction.id).label('total'),
@@ -558,6 +559,8 @@ async def get_market_momentum(db: Session = Depends(get_db)):
                 (Prediction.sentiment_direction == 'negative', 1),
                 else_=0
             )).label('negative')
+        ).filter(
+            Prediction.created_at >= thirty_days_ago
         ).group_by(
             Prediction.stock_code
         ).order_by(
