@@ -435,79 +435,93 @@ def get_top_movers_from_db(db: Session, direction: str = "gainers", limit: int =
 @router.get("/dashboard/market-momentum")
 async def get_market_momentum(db: Session = Depends(get_db)):
     """
-    실시간 시장 모멘텀 데이터 (KIS API 기반)
+    실시간 시장 모멘텀 데이터
 
     급등/급락 종목, 투자자 동향, AI 시그널 등을 반환합니다.
+    장중에는 KIS API, 장 마감 후에는 DB에서 조회합니다.
     """
     try:
-        from backend.crawlers.kis_client import get_kis_client
         from backend.utils.stock_mapping import get_stock_mapper
+        from backend.utils.market_time import is_market_open
 
         stock_mapper = get_stock_mapper()
 
-        # KIS API Client
-        kis_client = await get_kis_client()
+        # 장중 여부 확인
+        market_open = is_market_open()
 
-        # 1. 급등/급락 종목 조회 (변동율순 - 급등/급락 모두 포함)
-        movers_response = await kis_client.get_top_movers(
-            market="0000",  # 전체 시장
-            sort_type="4"   # 변동율 (변동폭이 큰 순서)
-        )
+        top_gainers = []
+        top_losers = []
 
-        def process_stock(stock):
-            """종목 데이터 처리"""
-            stock_code = stock["stck_shrn_iscd"]
-            change_rate = float(stock["prdy_ctrt"])
+        # 장중에만 KIS API 호출
+        if market_open:
+            from backend.crawlers.kis_client import get_kis_client
+            kis_client = await get_kis_client()
 
-            # AI 시그널 조회 (우리 DB)
-            positive_signals = db.query(func.count(Prediction.id)).filter(
-                Prediction.stock_code == stock_code,
-                Prediction.sentiment_direction == 'positive'
-            ).scalar() or 0
+            movers_response = await kis_client.get_top_movers(
+                market="0000",
+                sort_type="4"
+            )
 
-            negative_signals = db.query(func.count(Prediction.id)).filter(
-                Prediction.stock_code == stock_code,
-                Prediction.sentiment_direction == 'negative'
-            ).scalar() or 0
+            if movers_response.get("rt_cd") == "0":
+                all_movers = []
+                for stock in movers_response.get("output", []):
+                    all_movers.append({
+                        'stock_code': stock["stck_shrn_iscd"],
+                        'stock_name': stock["hts_kor_isnm"],
+                        'change_rate': float(stock["prdy_ctrt"]),
+                        'current_price': int(stock["stck_prpr"]),
+                    })
 
-            avg_sentiment = db.query(func.avg(Prediction.sentiment_score)).filter(
-                Prediction.stock_code == stock_code,
-                Prediction.sentiment_score.isnot(None)
-            ).scalar()
+                gainers = sorted([m for m in all_movers if m['change_rate'] > 0],
+                                key=lambda x: x['change_rate'], reverse=True)
+                losers = sorted([m for m in all_movers if m['change_rate'] < 0],
+                               key=lambda x: x['change_rate'])
 
-            return {
-                'stock_code': stock_code,
-                'stock_name': stock["hts_kor_isnm"],
-                'change_rate': change_rate,
-                'current_price': int(stock["stck_prpr"]),
-                'ai_signals': positive_signals + negative_signals,
-                'positive_signals': positive_signals,
-                'negative_signals': negative_signals,
-                'confidence': int(avg_sentiment * 100) if avg_sentiment else None
-            }
+                top_gainers = gainers[:5]
+                top_losers = losers[:5]
 
-        # 변동율순 데이터를 급등/급락으로 분리
-        all_movers = []
-        if movers_response.get("rt_cd") == "0":
-            for stock in movers_response.get("output", []):
-                all_movers.append(process_stock(stock))
-
-        # 급등/급락 분리
-        gainers = sorted([m for m in all_movers if m['change_rate'] > 0],
-                        key=lambda x: x['change_rate'], reverse=True)
-        losers = sorted([m for m in all_movers if m['change_rate'] < 0],
-                       key=lambda x: x['change_rate'])
-
-        top_gainers = gainers[:5]
-        top_losers = losers[:5]
-
-        # Fallback: KIS API 데이터 없으면 (주말/휴장) DB에서 조회
+        # 장 마감이거나 KIS API 데이터 없으면 DB에서 조회
         if not top_gainers:
-            logger.info("KIS API 급등 데이터 없음 - DB fallback 사용")
+            logger.info("DB에서 급등 종목 조회")
             top_gainers = get_top_movers_from_db(db, "gainers", 5)
         if not top_losers:
-            logger.info("KIS API 급락 데이터 없음 - DB fallback 사용")
+            logger.info("DB에서 급락 종목 조회")
             top_losers = get_top_movers_from_db(db, "losers", 5)
+
+        # AI 시그널 한 번에 조회 (N+1 쿼리 최적화)
+        all_stock_codes = [m['stock_code'] for m in top_gainers + top_losers]
+        signal_stats = {}
+        if all_stock_codes:
+            signal_query = db.query(
+                Prediction.stock_code,
+                func.sum(case(
+                    (Prediction.sentiment_direction == 'positive', 1),
+                    else_=0
+                )).label('positive'),
+                func.sum(case(
+                    (Prediction.sentiment_direction == 'negative', 1),
+                    else_=0
+                )).label('negative'),
+                func.avg(Prediction.sentiment_score).label('avg_score')
+            ).filter(
+                Prediction.stock_code.in_(all_stock_codes)
+            ).group_by(Prediction.stock_code).all()
+
+            for row in signal_query:
+                signal_stats[row.stock_code] = {
+                    'positive': row.positive or 0,
+                    'negative': row.negative or 0,
+                    'avg_score': row.avg_score
+                }
+
+        # AI 시그널 정보 병합
+        for mover in top_gainers + top_losers:
+            stats = signal_stats.get(mover['stock_code'], {})
+            mover['positive_signals'] = stats.get('positive', 0)
+            mover['negative_signals'] = stats.get('negative', 0)
+            mover['ai_signals'] = mover['positive_signals'] + mover['negative_signals']
+            avg_score = stats.get('avg_score')
+            mover['confidence'] = int(avg_score * 100) if avg_score else None
 
         # 2. 투자자 동향 (최근 데이터)
         # 종목별 가장 최근 데이터 조회
