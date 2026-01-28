@@ -13,6 +13,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import StockChart from "./StockChart";
 import MarkdownRenderer from "./ui/MarkdownRenderer";
 
+// 거래량 포맷팅 (1000 -> 1K, 1000000 -> 1M)
+function formatVolume(volume: number | undefined): string {
+  if (!volume) return '-';
+  if (volume >= 1_000_000_000) return `${(volume / 1_000_000_000).toFixed(1)}B`;
+  if (volume >= 1_000_000) return `${(volume / 1_000_000).toFixed(1)}M`;
+  if (volume >= 1_000) return `${(volume / 1_000).toFixed(1)}K`;
+  return volume.toLocaleString();
+}
 
 // Types
 interface StockDetailData {
@@ -27,6 +35,7 @@ interface StockDetailData {
     open?: number;
     high?: number;
     low?: number;
+    volume?: number;
     date?: string;
   } | null;
   analysis_summary: {
@@ -305,8 +314,8 @@ export default function StockDetailView({
             className="fixed top-0 left-0 right-0 z-50 bg-card border-b border-border px-4 py-2 flex items-center justify-between"
           >
             <div className="flex items-center gap-3">
-              <span className="font-mono text-primary font-bold">{stock.code}</span>
-              <span className="text-sm text-muted-foreground">{stock.name}</span>
+              <span className="font-bold text-foreground">{stock.name}</span>
+              <span className="font-mono text-sm text-muted-foreground">{stock.code}</span>
             </div>
             <div className="text-right">
               <span className="font-mono font-bold">{current_price?.price.toLocaleString()}원</span>
@@ -334,8 +343,8 @@ export default function StockDetailView({
                 </Link>
               )}
               <div className="flex items-center gap-2">
-                <span className="font-mono text-lg sm:text-xl font-bold text-primary">&quot;{stock.code}&quot;</span>
-                <span className="text-sm sm:text-base text-muted-foreground truncate max-w-[120px] sm:max-w-none">{stock.name}</span>
+                <span className="text-lg sm:text-xl font-bold text-foreground">{stock.name}</span>
+                <span className="font-mono text-sm text-muted-foreground">{stock.code}</span>
               </div>
             </div>
             <div className="flex items-center justify-between sm:justify-end gap-4">
@@ -370,7 +379,7 @@ export default function StockDetailView({
             { label: '시가', value: current_price?.open?.toLocaleString() },
             { label: '고가', value: current_price?.high?.toLocaleString(), className: 'price-up' },
             { label: '저가', value: current_price?.low?.toLocaleString(), className: 'price-down' },
-            { label: '거래량', value: '12.5M' },
+            { label: '거래량', value: formatVolume(current_price?.volume) },
           ].map((stat, i) => (
             <div key={i} className="terminal-cell text-center">
               <div className="data-label">{stat.label}</div>

@@ -468,6 +468,7 @@ export default function StockDetailPage() {
       open: stock.current_price.open,
       high: stock.current_price.high,
       low: stock.current_price.low,
+      volume: stock.current_price.volume,
       date: stock.current_price.date,
     } : null,
     analysis_summary: stock.analysis_summary ? {

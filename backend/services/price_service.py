@@ -261,19 +261,22 @@ class PriceService:
                 ovtm_untp_vol = int(output.get("ovtm_untp_vol", 0) or 0)  # 시간외 단일가 거래량
                 ovtm_untp_tr_pbmn = int(output.get("ovtm_untp_tr_pbmn", 0) or 0)  # 시간외 단일가 거래 대금
 
-                # 참고: 시간외 API의 시가/고가/저가는 '0'으로 오므로 정규장 데이터를 사용
-                # 이 메서드는 시간외 가격만 반환하고, 시가/고가/저가는 상위 메서드에서 정규장 데이터로 병합됨
+                # 시간외 단일가 시가/고가/저가 파싱 (API 문서: 국내주식-076)
+                ovtm_untp_oprc = float(output.get("ovtm_untp_oprc", 0) or 0)  # 시간외 단일가 시가
+                ovtm_untp_hgpr = float(output.get("ovtm_untp_hgpr", 0) or 0)  # 시간외 단일가 고가
+                ovtm_untp_lwpr = float(output.get("ovtm_untp_lwpr", 0) or 0)  # 시간외 단일가 저가
 
                 logger.info(
-                    f"✅ 실시간 시간외 가격 조회 성공: {stock_code} = {ovtm_untp_prpr}원 ({market_status})"
+                    f"✅ 실시간 시간외 가격 조회 성공: {stock_code} = {ovtm_untp_prpr}원 "
+                    f"(시가:{ovtm_untp_oprc}, 고가:{ovtm_untp_hgpr}, 저가:{ovtm_untp_lwpr}, {market_status})"
                 )
 
                 return {
                     "close": ovtm_untp_prpr,
                     "price": ovtm_untp_prpr,  # backward compatibility
-                    "open": None,  # 정규장 데이터에서 병합됨
-                    "high": None,  # 정규장 데이터에서 병합됨
-                    "low": None,  # 정규장 데이터에서 병합됨
+                    "open": ovtm_untp_oprc if ovtm_untp_oprc > 0 else None,
+                    "high": ovtm_untp_hgpr if ovtm_untp_hgpr > 0 else None,
+                    "low": ovtm_untp_lwpr if ovtm_untp_lwpr > 0 else None,
                     "change": ovtm_untp_prdy_vrss,
                     "change_rate": ovtm_untp_prdy_ctrt,
                     "change_sign": prdy_vrss_sign,
