@@ -241,11 +241,14 @@ export default function StockDetailView({
                 </span>
                 <div className="flex-1">
                   <div className="text-sm font-medium">
-                    {item.data.isJson ? item.data.data.action : <MarkdownRenderer content={item.data.data} />}
+                    {item.data.isJson
+                      ? <MarkdownRenderer content={item.data.data.action || ''} />
+                      : <MarkdownRenderer content={item.data.data} />
+                    }
                   </div>
                   {item.data.isJson && item.data.data.target && (
                     <div className="text-xs text-muted-foreground font-mono">
-                      → {item.data.data.target}
+                      → <MarkdownRenderer content={item.data.data.target} className="inline" />
                     </div>
                   )}
                 </div>
