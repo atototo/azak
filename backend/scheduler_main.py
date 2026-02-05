@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import settings
 from backend.scheduler.crawler_scheduler import get_crawler_scheduler
+from backend.scheduler.evaluation_scheduler import EvaluationScheduler
 
 
 # 로깅 설정
@@ -36,6 +37,9 @@ logging.getLogger("watchfiles").setLevel(logging.WARNING)
 logging.getLogger("apscheduler").setLevel(logging.WARNING)
 
 logger = logging.getLogger(__name__)
+
+# 전역 스케줄러 인스턴스
+evaluation_scheduler = None
 
 # FastAPI 앱 생성 (스케줄러 서버)
 app = FastAPI(
@@ -86,6 +90,12 @@ async def startup_event():
     scheduler.start()
     logger.info("✅ 크롤러 스케줄러 시작 (뉴스 + 주가)")
 
+    # 3️⃣ 평가 스케줄러 시작 (화~토 06:00)
+    global evaluation_scheduler
+    evaluation_scheduler = EvaluationScheduler()
+    evaluation_scheduler.start()
+    logger.info("✅ 평가 스케줄러 시작 (화~토 06:00, 100점 만점)")
+
 
 @app.on_event("shutdown")
 async def shutdown_event():
@@ -96,6 +106,12 @@ async def shutdown_event():
     scheduler = get_crawler_scheduler()
     scheduler.shutdown()
     logger.info("✅ 크롤러 스케줄러 종료 (뉴스 + 주가)")
+
+    # 평가 스케줄러 종료
+    global evaluation_scheduler
+    if evaluation_scheduler:
+        evaluation_scheduler.stop()
+        logger.info("✅ 평가 스케줄러 종료")
 
 
 # ==================== 내부 관리 API ====================
@@ -239,6 +255,47 @@ async def internal_run_embedding(
     return {
         "success": True,
         "message": f"임베딩 작업 시작 (batch_size={request.batch_size})",
+    }
+
+
+class RunEvaluationRequest(BaseModel):
+    """평가 실행 요청"""
+    limit: int = 50  # 최대 평가 건수
+
+
+@app.post("/internal/run-evaluation")
+async def internal_run_evaluation(
+    request: RunEvaluationRequest,
+    background_tasks: BackgroundTasks
+):
+    """
+    모델 점수 평가 수동 실행 (내부 API)
+
+    D+5 조건을 만족하는 리포트를 평가합니다.
+    100점 만점 시스템 (목표가 30 + 방향성 30 + 논리 20 + 명확성 20)
+
+    Args:
+        request: 평가 실행 요청 (limit)
+        background_tasks: FastAPI 백그라운드 태스크
+
+    Returns:
+        작업 시작 확인
+    """
+    logger.info(f"📊 내부 API: 평가 수동 실행 요청 - limit={request.limit}")
+
+    def _run_evaluation_task():
+        global evaluation_scheduler
+        if evaluation_scheduler:
+            results = evaluation_scheduler.run_manual_sync(limit=request.limit)
+            logger.info(f"✅ 평가 수동 실행 완료: {len(results)}건 처리")
+        else:
+            logger.error("❌ 평가 스케줄러가 초기화되지 않음")
+
+    background_tasks.add_task(_run_evaluation_task)
+
+    return {
+        "success": True,
+        "message": f"평가 작업 시작 (limit={request.limit})",
     }
 
 

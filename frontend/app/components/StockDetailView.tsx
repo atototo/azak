@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowLeft, RefreshCw, AlertCircle,
-  TrendingUp, TrendingDown, ChevronDown
+  TrendingUp, TrendingDown, ChevronDown, BarChart3
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -361,6 +361,17 @@ export default function StockDetailView({
                   {current_price && current_price.change_rate >= 0 ? "+" : ""}{current_price?.change_amount?.toLocaleString()} ({current_price?.change_rate}%)
                 </div>
               </div>
+              <Link href={`/evaluations/stocks/${stock.code}`}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-primary/50 hover:border-primary hover:bg-primary/10"
+                >
+                  <BarChart3 className="w-4 h-4 mr-1" />
+                  <span className="hidden sm:inline">평가 보기</span>
+                  <span className="sm:hidden">평가</span>
+                </Button>
+              </Link>
               {showForceUpdate && (
                 <Button
                   onClick={onForceUpdate}
