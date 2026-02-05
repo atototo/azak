@@ -115,3 +115,15 @@ docs/project-scan-report*.json
 
 # Workflow Temporary Files
 .workflow-temp/
+
+# Playwright MCP screenshots
+.playwright-mcp/
+
+# Debug scripts
+scripts/debug_*.py
+scripts/process_*.py
+scripts/add_*.py
+
+# Temp files
+issue_*.md
+
