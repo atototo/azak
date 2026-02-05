@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design A v2: Bloomberg Terminal - Mobile Optimized</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0e17;
+      --bg-secondary: #0f1419;
+      --bg-tertiary: #151c28;
+      --border: #1e2a3a;
+      --text-primary: #e8eaed;
+      --text-secondary: #8b949e;
+      --text-muted: #545d68;
+      --accent-green: #00ff88;
+      --accent-red: #ff4757;
+      --accent-yellow: #ffc107;
+      --accent-cyan: #00d4ff;
+      --accent-orange: #ff8c42;
+      --model-a: #00d4ff;
+      --model-b: #ff8c42;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .stock-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stock-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-yellow);
+    }
+
+    .stock-name {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .price-block {
+      text-align: right;
+    }
+
+    .current-price {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .price-change {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .price-up { color: var(--accent-red); }
+
+    /* Quick Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .stat-cell {
+      background: var(--bg-secondary);
+      padding: 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Tab Navigation */
+    .tab-nav {
+      display: flex;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .tab-item {
+      flex: 1;
+      padding: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: center;
+      border-right: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .tab-item:last-child {
+      border-right: none;
+    }
+
+    .tab-item.active {
+      background: var(--accent-yellow);
+      color: var(--bg-primary);
+    }
+
+    /* ========== NEW: Comparison Summary ========== */
+    .comparison-summary {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .comparison-header {
+      padding: 8px 12px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .comparison-table {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .comparison-col {
+      padding: 12px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .comparison-col:last-child {
+      border-right: none;
+    }
+
+    .comparison-col.model-a {
+      border-top: 3px solid var(--model-a);
+    }
+
+    .comparison-col.model-b {
+      border-top: 3px solid var(--model-b);
+    }
+
+    .comp-model-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .model-a .comp-model-name { color: var(--model-a); }
+    .model-b .comp-model-name { color: var(--model-b); }
+
+    .comp-signal {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .signal-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .signal-dot.buy { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .signal-dot.hold { background: var(--accent-yellow); box-shadow: 0 0 8px var(--accent-yellow); }
+
+    .signal-text {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .signal-buy { color: var(--accent-green); }
+    .signal-hold { color: var(--accent-yellow); }
+
+    .comp-target {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .comp-target-label {
+      font-size: 9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .comp-confidence {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .conf-bar {
+      height: 4px;
+      background: var(--bg-primary);
+      border-radius: 2px;
+      margin-bottom: 4px;
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .model-a .conf-fill { background: var(--model-a); }
+    .model-b .conf-fill { background: var(--model-b); }
+
+    .conf-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* ========== Model Tab Selector ========== */
+    .model-tabs-header {
+      padding: 8px 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .model-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .model-tab {
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg-primary);
+      border-right: 1px solid var(--border);
+      opacity: 0.5;
+    }
+
+    .model-tab:last-child {
+      border-right: none;
+    }
+
+    .model-tab.active {
+      background: var(--bg-secondary);
+      opacity: 1;
+      position: relative;
+    }
+
+    .model-tab.model-a.active {
+      background: rgba(0, 212, 255, 0.1);
+      border-bottom: 3px solid var(--model-a);
+    }
+
+    .model-tab.model-b.active {
+      background: rgba(255, 140, 66, 0.1);
+      border-bottom: 3px solid var(--model-b);
+    }
+
+    .model-tab:not(.active):hover {
+      opacity: 0.7;
+      background: var(--bg-tertiary);
+    }
+
+    .model-tab-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .model-tab.model-a .model-tab-name { color: var(--model-a); }
+    .model-tab.model-b .model-tab-name { color: var(--model-b); }
+
+    .model-tab-signal {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    /* ========== Detail Panel ========== */
+    .detail-panel {
+      display: none;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .detail-panel.active {
+      display: block;
+    }
+
+    .detail-panel.panel-a {
+      border-top: 3px solid var(--model-a);
+    }
+
+    .detail-panel.panel-b {
+      border-top: 3px solid var(--model-b);
+    }
+
+    .detail-section {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .section-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+    }
+
+    .summary-text {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+
+    /* Strategy Items */
+    .strategy-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .strategy-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-tertiary);
+    }
+
+    .strategy-term {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      min-width: 60px;
+    }
+
+    .strategy-term.short { color: var(--accent-red); }
+    .strategy-term.mid { color: var(--accent-yellow); }
+    .strategy-term.long { color: var(--accent-green); }
+
+    .strategy-content {
+      flex: 1;
+    }
+
+    .strategy-action {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .strategy-target {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* Factors */
+    .factors-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .factor-col h4 {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .factor-col.opportunity h4 { color: var(--accent-green); }
+    .factor-col.risk h4 { color: var(--accent-red); }
+
+    .factor-item {
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 6px 0 6px 10px;
+      border-left: 2px solid;
+      margin-bottom: 6px;
+    }
+
+    .factor-col.opportunity .factor-item { border-color: var(--accent-green); }
+    .factor-col.risk .factor-item { border-color: var(--accent-red); }
+
+    /* Footer */
+    .footer-info {
+      padding: 10px 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Design Label */
+    .design-label {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: var(--accent-yellow);
+      color: var(--bg-primary);
+      padding: 6px 12px;
+      font-weight: 700;
+      font-size: 10px;
+      z-index: 100;
+    }
+
+    /* Desktop: Show side by side */
+    @media (min-width: 900px) {
+      .container {
+        max-width: 1200px;
+      }
+
+      .comparison-summary {
+        display: none;
+      }
+
+      .model-tabs {
+        display: none;
+      }
+
+      .detail-panels-wrapper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .detail-panel {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="design-label">DESIGN A v2: MOBILE OPTIMIZED</div>
+
+  <div class="container">
+    <!-- Header Bar -->
+    <div class="header-bar">
+      <div class="stock-info">
+        <span class="stock-code">005930</span>
+        <span class="stock-name">삼성전자</span>
+      </div>
+      <div class="price-block">
+        <div class="current-price">54,200</div>
+        <div class="price-change price-up">+1,200 (+2.26%)</div>
+      </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-grid">
+      <div class="stat-cell">
+        <div class="stat-label">시가</div>
+        <div class="stat-value">53,100</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">고가</div>
+        <div class="stat-value price-up">54,500</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">저가</div>
+        <div class="stat-value" style="color: var(--accent-cyan)">52,800</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">거래량</div>
+        <div class="stat-value">12.5M</div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+      <div class="tab-item">시장 현황</div>
+      <div class="tab-item active">AI 분석</div>
+      <div class="tab-item">뉴스</div>
+    </div>
+
+    <!-- ========== NEW: Comparison Summary (Always Visible) ========== -->
+    <div class="comparison-summary">
+      <div class="comparison-header">모델 비교</div>
+      <div class="comparison-table">
+        <div class="comparison-col model-a">
+          <div class="comp-model-name">QWEN3-30B</div>
+          <div class="comp-signal">
+            <span class="signal-dot buy"></span>
+            <span class="signal-text signal-buy">적극 매수</span>
+          </div>
+          <div class="comp-target" style="color: var(--accent-green)">62,000원</div>
+          <div class="comp-target-label">목표가</div>
+          <div class="comp-confidence">
+            <div class="conf-bar"><div class="conf-fill" style="width: 85%"></div></div>
+            <div class="conf-text">신뢰도 85%</div>
+          </div>
+        </div>
+        <div class="comparison-col model-b">
+          <div class="comp-model-name">DEEPSEEK-V3</div>
+          <div class="comp-signal">
+            <span class="signal-dot hold"></span>
+            <span class="signal-text signal-hold">관망</span>
+          </div>
+          <div class="comp-target" style="color: var(--accent-yellow)">56,000원</div>
+          <div class="comp-target-label">목표가</div>
+          <div class="comp-confidence">
+            <div class="conf-bar"><div class="conf-fill" style="width: 68%"></div></div>
+            <div class="conf-text">신뢰도 68%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== Model Tab Selector ========== -->
+    <div class="model-tabs-header">▼ 상세 분석 선택</div>
+    <div class="model-tabs">
+      <div class="model-tab model-a active" onclick="showPanel('a')">
+        <div class="model-tab-name">QWEN3-30B</div>
+        <div class="model-tab-signal" style="color: var(--accent-green)">적극 매수</div>
+      </div>
+      <div class="model-tab model-b" onclick="showPanel('b')">
+        <div class="model-tab-name">DEEPSEEK-V3</div>
+        <div class="model-tab-signal" style="color: var(--accent-yellow)">관망</div>
+      </div>
+    </div>
+
+    <!-- ========== Detail Panels ========== -->
+    <div class="detail-panels-wrapper">
+      <!-- Model A Detail -->
+      <div class="detail-panel panel-a active" id="panel-a">
+        <div class="detail-section">
+          <div class="section-header">
+            <span class="section-tag">01</span>
+            <span class="section-title">투자 요약</span>
+          </div>
+          <p class="summary-text">
+            HBM3E 양산 본격화와 AI 반도체 수요 급증으로 메모리 업황 턴어라운드 진입.
+            2분기 실적 서프라이즈 예상되며 목표가 상향 조정.
+          </p>
+        </div>
+
+        <div class="detail-section">
+          <div class="section-header">
+            <span class="section-tag">02</span>
+            <span class="section-title">매매 전략</span>
+          </div>
+          <div class="strategy-list">
+            <div class="strategy-item">
+              <span class="strategy-term short">단기 1M</span>
+              <div class="strategy-content">
+                <div class="strategy-action">분할 매수 진입</div>
+                <div class="strategy-target">→ 58,000원</div>
+              </div>
+            </div>
+            <div class="strategy-item">
+              <span class="strategy-term mid">중기 3M</span>
+              <div class="strategy-content">
+                <div class="strategy-action">보유 유지</div>
+                <div class="strategy-target">→ 62,000원</div>
+              </div>
+            </div>
+            <div class="strategy-item">
+              <span class="strategy-term long">장기 6M+</span>
+              <div class="strategy-content">
+                <div class="strategy-action">추가 매수 고려</div>
+                <div class="strategy-target">→ 70,000원</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="section-header">
+            <span class="section-tag">03</span>
+            <span class="section-title">핵심 요인</span>
+          </div>
+          <div class="factors-grid">
+            <div class="factor-col opportunity">
+              <h4>상승 요인</h4>
+              <div class="factor-item">HBM3E 공급 확대로 ASP 상승</div>
+              <div class="factor-item">AI 서버 수요 지속 증가</div>
+              <div class="factor-item">파운드리 수주 확대 기대</div>
+            </div>
+            <div class="factor-col risk">
+              <h4>리스크</h4>
+              <div class="factor-item">중국 규제 리스크 상존</div>
+              <div class="factor-item">DRAM 재고 조정 가능성</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model B Detail -->
+      <div class="detail-panel panel-b" id="panel-b">
+        <div class="detail-section">
+          <div class="section-header">
+            <span class="section-tag">01</span>
+            <span class="section-title">투자 요약</span>
+          </div>
+          <p class="summary-text">
+            메모리 업황 회복 신호 감지되나 단기 밸류에이션 부담 존재.
+            현 가격대에서 추가 상승 여력 제한적, 조정 시 매수 기회 모색 권고.
+          </p>
+        </div>
+
+        <div class="detail-section">
+          <div class="section-header">
+            <span class="section-tag">02</span>
+            <span class="section-title">매매 전략</span>
+          </div>
+          <div class="strategy-list">
+            <div class="strategy-item">
+              <span class="strategy-term short">단기 1M</span>
+              <div class="strategy-content">
+                <div class="strategy-action">관망 권고</div>
+                <div class="strategy-target">→ 52,000원 지지</div>
+              </div>
+            </div>
+            <div class="strategy-item">
+              <span class="strategy-term mid">중기 3M</span>
+              <div class="strategy-content">
+                <div class="strategy-action">조정 시 분할매수</div>
+                <div class="strategy-target">→ 56,000원</div>
+              </div>
+            </div>
+            <div class="strategy-item">
+              <span class="strategy-term long">장기 6M+</span>
+              <div class="strategy-content">
+                <div class="strategy-action">보유 권장</div>
+                <div class="strategy-target">→ 60,000원</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="section-header">
+            <span class="section-tag">03</span>
+            <span class="section-title">핵심 요인</span>
+          </div>
+          <div class="factors-grid">
+            <div class="factor-col opportunity">
+              <h4>상승 요인</h4>
+              <div class="factor-item">AI 인프라 투자 사이클</div>
+              <div class="factor-item">환율 효과 긍정적</div>
+            </div>
+            <div class="factor-col risk">
+              <h4>리스크</h4>
+              <div class="factor-item">단기 과열 우려</div>
+              <div class="factor-item">글로벌 경기 침체 리스크</div>
+              <div class="factor-item">경쟁사 HBM 추격</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer-info">
+      Last Updated: 2025-01-11 14:32:15 KST | DART, Naver Finance
+    </div>
+  </div>
+
+  <script>
+    function showPanel(model) {
+      // Update tabs
+      document.querySelectorAll('.model-tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelector(`.model-tab.model-${model}`).classList.add('active');
+
+      // Update panels
+      document.querySelectorAll('.detail-panel').forEach(panel => panel.classList.remove('active'));
+      document.getElementById(`panel-${model}`).classList.add('active');
+    }
+  </script>
+</body>
+</html>
