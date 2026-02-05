@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design B: Modern Fintech Style</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-dark: #09090b;
+      --bg-card: #18181b;
+      --bg-elevated: #27272a;
+      --border: #3f3f46;
+      --border-subtle: #27272a;
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-amber: #f59e0b;
+      --accent-sky: #0ea5e9;
+      --accent-violet: #8b5cf6;
+      --model-a: #06b6d4;
+      --model-a-bg: rgba(6, 182, 212, 0.1);
+      --model-b: #f97316;
+      --model-b-bg: rgba(249, 115, 22, 0.1);
+      --gradient-mesh: radial-gradient(at 40% 20%, hsla(180,100%,50%,0.05) 0px, transparent 50%),
+                       radial-gradient(at 80% 80%, hsla(30,100%,50%,0.05) 0px, transparent 50%);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans KR', -apple-system, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Hero Header */
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      margin-bottom: 32px;
+      padding: 32px;
+      background: var(--gradient-mesh), var(--bg-card);
+      border-radius: 24px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .stock-identity {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stock-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--accent-emerald);
+      border-radius: 50%;
+      animation: blink 2s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .stock-title {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .stock-name {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .stock-code {
+      font-size: 18px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .price-display {
+      text-align: right;
+    }
+
+    .current-price {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .price-change {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+
+    .price-up {
+      color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.1);
+    }
+
+    .price-down {
+      color: var(--accent-sky);
+      background: rgba(14, 165, 233, 0.1);
+    }
+
+    /* Quick Stats */
+    .quick-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .stat-item {
+      background: var(--bg-elevated);
+      padding: 16px;
+      border-radius: 16px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Tab Navigation */
+    .tab-nav {
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      margin-bottom: 24px;
+      width: fit-content;
+    }
+
+    .tab-item {
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+
+    .tab-item:hover {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    .tab-item.active {
+      background: var(--text-primary);
+      color: var(--bg-dark);
+    }
+
+    /* Model Comparison */
+    .model-comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      position: relative;
+    }
+
+    .vs-badge {
+      position: absolute;
+      left: 50%;
+      top: 60px;
+      transform: translateX(-50%);
+      background: var(--bg-dark);
+      border: 2px solid var(--border);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      z-index: 10;
+    }
+
+    .model-card {
+      background: var(--bg-card);
+      border-radius: 24px;
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .model-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .model-card.model-a {
+      border-top: 4px solid var(--model-a);
+    }
+
+    .model-card.model-b {
+      border-top: 4px solid var(--model-b);
+    }
+
+    .model-header {
+      padding: 24px;
+      background: var(--bg-elevated);
+    }
+
+    .model-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .model-name {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .model-a .model-name { color: var(--model-a); }
+    .model-b .model-name { color: var(--model-b); }
+
+    .confidence-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    .model-a .confidence-badge {
+      background: var(--model-a-bg);
+      color: var(--model-a);
+    }
+
+    .model-b .confidence-badge {
+      background: var(--model-b-bg);
+      color: var(--model-b);
+    }
+
+    .confidence-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Signal Card */
+    .signal-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 0;
+    }
+
+    .model-a .signal-card {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(6, 182, 212, 0.05) 100%);
+    }
+
+    .model-b .signal-card {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.15) 0%, rgba(249, 115, 22, 0.05) 100%);
+    }
+
+    .signal-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .signal-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+
+    .signal-buy .signal-icon {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .signal-hold .signal-icon {
+      background: rgba(245, 158, 11, 0.2);
+    }
+
+    .signal-info h3 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .signal-buy h3 { color: var(--accent-emerald); }
+    .signal-hold h3 { color: var(--accent-amber); }
+
+    .signal-info p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .target-box {
+      text-align: right;
+    }
+
+    .target-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .target-value {
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .signal-buy .target-value { color: var(--accent-emerald); }
+    .signal-hold .target-value { color: var(--accent-amber); }
+
+    /* Model Body */
+    .model-body {
+      padding: 24px;
+    }
+
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .section-icon {
+      width: 20px;
+      height: 20px;
+      background: var(--bg-elevated);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+
+    .summary-text {
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--text-primary);
+      padding: 16px;
+      background: var(--bg-elevated);
+      border-radius: 12px;
+      border-left: 3px solid;
+    }
+
+    .model-a .summary-text { border-color: var(--model-a); }
+    .model-b .summary-text { border-color: var(--model-b); }
+
+    /* Strategy Timeline */
+    .strategy-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .strategy-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: var(--bg-elevated);
+      border-radius: 12px;
+    }
+
+    .strategy-period {
+      min-width: 80px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .period-short {
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--accent-rose);
+    }
+
+    .period-mid {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-amber);
+    }
+
+    .period-long {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-emerald);
+    }
+
+    .strategy-content {
+      flex: 1;
+    }
+
+    .strategy-action {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .strategy-target {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Factor Pills */
+    .factor-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .factor-group h4 {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .factor-group.opportunity h4 { color: var(--accent-emerald); }
+    .factor-group.risk h4 { color: var(--accent-rose); }
+
+    .factor-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .factor-pill {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .factor-group.opportunity .factor-pill {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--text-primary);
+    }
+
+    .factor-group.risk .factor-pill {
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.2);
+      color: var(--text-primary);
+    }
+
+    /* Comparison Footer */
+    .comparison-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 24px;
+      padding: 24px;
+      background: var(--bg-card);
+      border-radius: 20px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .footer-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .footer-stat {
+      text-align: center;
+      padding: 16px;
+      background: var(--bg-elevated);
+      border-radius: 12px;
+    }
+
+    .footer-stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .model-a .footer-stat-value { color: var(--model-a); }
+    .model-b .footer-stat-value { color: var(--model-b); }
+
+    .footer-stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Update Info */
+    .update-info {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 24px;
+      padding: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 16px;
+      }
+
+      .hero-header {
+        padding: 20px;
+        border-radius: 20px;
+      }
+
+      .header-top {
+        flex-direction: column;
+      }
+
+      .price-display {
+        text-align: left;
+      }
+
+      .stock-name {
+        font-size: 28px;
+      }
+
+      .current-price {
+        font-size: 32px;
+      }
+
+      .quick-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .model-comparison {
+        grid-template-columns: 1fr;
+      }
+
+      .vs-badge {
+        display: none;
+      }
+
+      .tab-nav {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      .tab-item {
+        white-space: nowrap;
+      }
+
+      .factor-section {
+        grid-template-columns: 1fr;
+      }
+
+      .comparison-footer {
+        grid-template-columns: 1fr;
+      }
+
+      .footer-stats {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    /* Design Label */
+    .design-label {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, var(--model-a) 0%, var(--model-b) 100%);
+      color: white;
+      padding: 10px 20px;
+      font-weight: 700;
+      font-size: 12px;
+      border-radius: 20px;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div class="design-label">DESIGN B: MODERN FINTECH</div>
+
+  <div class="container">
+    <!-- Hero Header -->
+    <div class="hero-header">
+      <div class="header-top">
+        <div class="stock-identity">
+          <span class="stock-badge">실시간 분석</span>
+          <div class="stock-title">
+            <span class="stock-name">삼성전자</span>
+            <span class="stock-code">005930</span>
+          </div>
+        </div>
+        <div class="price-display">
+          <div class="current-price">54,200원</div>
+          <span class="price-change price-up">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              <path d="M6 2L10 8H2L6 2Z"/>
+            </svg>
+            +1,200 (+2.26%)
+          </span>
+        </div>
+      </div>
+
+      <div class="quick-stats">
+        <div class="stat-item">
+          <div class="stat-label">시가</div>
+          <div class="stat-value">53,100</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">고가</div>
+          <div class="stat-value" style="color: var(--accent-rose)">54,500</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">저가</div>
+          <div class="stat-value" style="color: var(--accent-sky)">52,800</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">거래량</div>
+          <div class="stat-value">12.5M</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+      <div class="tab-item">시장 현황</div>
+      <div class="tab-item active">AI 분석</div>
+      <div class="tab-item">뉴스 & 공시</div>
+    </div>
+
+    <!-- Model Comparison -->
+    <div class="model-comparison">
+      <div class="vs-badge">VS</div>
+
+      <!-- Model A -->
+      <div class="model-card model-a">
+        <div class="model-header">
+          <div class="model-name-row">
+            <span class="model-name">Qwen3-30B-A3B</span>
+            <span class="confidence-badge">
+              <span class="confidence-dot"></span>
+              신뢰도 85%
+            </span>
+          </div>
+          <div class="signal-card signal-buy">
+            <div class="signal-left">
+              <div class="signal-icon">📈</div>
+              <div class="signal-info">
+                <h3>적극 매수</h3>
+                <p>강한 상승 모멘텀</p>
+              </div>
+            </div>
+            <div class="target-box">
+              <div class="target-label">목표가</div>
+              <div class="target-value">62,000원</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="model-body">
+          <!-- Summary -->
+          <div class="section">
+            <div class="section-title">
+              <span class="section-icon">💡</span>
+              핵심 인사이트
+            </div>
+            <p class="summary-text">
+              HBM3E 양산 본격화와 AI 반도체 수요 급증으로 메모리 업황 턴어라운드 진입.
+              2분기 실적 서프라이즈 예상되며 목표가 상향 조정.
+            </p>
+          </div>
+
+          <!-- Strategy -->
+          <div class="section">
+            <div class="section-title">
+              <span class="section-icon">🎯</span>
+              투자 전략
+            </div>
+            <div class="strategy-timeline">
+              <div class="strategy-item">
+                <span class="strategy-period period-short">단기 1M</span>
+                <div class="strategy-content">
+                  <div class="strategy-action">분할 매수 진입</div>
+                  <div class="strategy-target">목표 58,000원</div>
+                </div>
+              </div>
+              <div class="strategy-item">
+                <span class="strategy-period period-mid">중기 3M</span>
+                <div class="strategy-content">
+                  <div class="strategy-action">보유 유지</div>
+                  <div class="strategy-target">목표 62,000원</div>
+                </div>
+              </div>
+              <div class="strategy-item">
+                <span class="strategy-period period-long">장기 6M+</span>
+                <div class="strategy-content">
+                  <div class="strategy-action">추가 매수 고려</div>
+                  <div class="strategy-target">목표 70,000원</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Factors -->
+          <div class="section">
+            <div class="factor-section">
+              <div class="factor-group opportunity">
+                <h4>✅ 상승 요인</h4>
+                <div class="factor-pills">
+                  <div class="factor-pill">HBM3E 공급 확대로 ASP 상승</div>
+                  <div class="factor-pill">AI 서버 수요 지속 증가</div>
+                  <div class="factor-pill">파운드리 수주 확대 기대</div>
+                </div>
+              </div>
+              <div class="factor-group risk">
+                <h4>⚠️ 리스크 요인</h4>
+                <div class="factor-pills">
+                  <div class="factor-pill">중국 규제 리스크 상존</div>
+                  <div class="factor-pill">DRAM 재고 조정 가능성</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model B -->
+      <div class="model-card model-b">
+        <div class="model-header">
+          <div class="model-name-row">
+            <span class="model-name">DeepSeek-V3.2</span>
+            <span class="confidence-badge">
+              <span class="confidence-dot"></span>
+              신뢰도 68%
+            </span>
+          </div>
+          <div class="signal-card signal-hold">
+            <div class="signal-left">
+              <div class="signal-icon">⏸️</div>
+              <div class="signal-info">
+                <h3>관망</h3>
+                <p>조정 후 매수 대기</p>
+              </div>
+            </div>
+            <div class="target-box">
+              <div class="target-label">목표가</div>
+              <div class="target-value">56,000원</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="model-body">
+          <!-- Summary -->
+          <div class="section">
+            <div class="section-title">
+              <span class="section-icon">💡</span>
+              핵심 인사이트
+            </div>
+            <p class="summary-text">
+              메모리 업황 회복 신호 감지되나 단기 밸류에이션 부담 존재.
+              현 가격대에서 추가 상승 여력 제한적, 조정 시 매수 기회 모색 권고.
+            </p>
+          </div>
+
+          <!-- Strategy -->
+          <div class="section">
+            <div class="section-title">
+              <span class="section-icon">🎯</span>
+              투자 전략
+            </div>
+            <div class="strategy-timeline">
+              <div class="strategy-item">
+                <span class="strategy-period period-short">단기 1M</span>
+                <div class="strategy-content">
+                  <div class="strategy-action">관망 권고</div>
+                  <div class="strategy-target">지지선 52,000원</div>
+                </div>
+              </div>
+              <div class="strategy-item">
+                <span class="strategy-period period-mid">중기 3M</span>
+                <div class="strategy-content">
+                  <div class="strategy-action">조정 시 분할매수</div>
+                  <div class="strategy-target">목표 56,000원</div>
+                </div>
+              </div>
+              <div class="strategy-item">
+                <span class="strategy-period period-long">장기 6M+</span>
+                <div class="strategy-content">
+                  <div class="strategy-action">보유 권장</div>
+                  <div class="strategy-target">목표 60,000원</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Factors -->
+          <div class="section">
+            <div class="factor-section">
+              <div class="factor-group opportunity">
+                <h4>✅ 상승 요인</h4>
+                <div class="factor-pills">
+                  <div class="factor-pill">AI 인프라 투자 사이클</div>
+                  <div class="factor-pill">환율 효과 긍정적</div>
+                </div>
+              </div>
+              <div class="factor-group risk">
+                <h4>⚠️ 리스크 요인</h4>
+                <div class="factor-pills">
+                  <div class="factor-pill">단기 과열 우려</div>
+                  <div class="factor-pill">글로벌 경기 침체 리스크</div>
+                  <div class="factor-pill">경쟁사 HBM 추격</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparison Footer -->
+    <div class="comparison-footer">
+      <div class="footer-stats">
+        <div class="footer-stat">
+          <div class="footer-stat-value">127</div>
+          <div class="footer-stat-label">분석 뉴스</div>
+        </div>
+        <div class="footer-stat">
+          <div class="footer-stat-value">78%</div>
+          <div class="footer-stat-label">상승 예측</div>
+        </div>
+        <div class="footer-stat">
+          <div class="footer-stat-value">85%</div>
+          <div class="footer-stat-label">평균 신뢰도</div>
+        </div>
+      </div>
+      <div class="footer-stats">
+        <div class="footer-stat">
+          <div class="footer-stat-value">127</div>
+          <div class="footer-stat-label">분석 뉴스</div>
+        </div>
+        <div class="footer-stat">
+          <div class="footer-stat-value">52%</div>
+          <div class="footer-stat-label">상승 예측</div>
+        </div>
+        <div class="footer-stat">
+          <div class="footer-stat-value">68%</div>
+          <div class="footer-stat-label">평균 신뢰도</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Update Info -->
+    <div class="update-info">
+      <span>마지막 업데이트: 2025-01-11 14:32:15</span>
+      <span>데이터 소스: DART, 네이버 금융, Yahoo Finance</span>
+    </div>
+  </div>
+</body>
+</html>
