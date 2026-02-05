@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import StockChart from "./StockChart";
 import MarkdownRenderer from "./ui/MarkdownRenderer";
+import AIAnalysisText from "./ui/AIAnalysisText";
 
 // 거래량 포맷팅 (1000 -> 1K, 1000000 -> 1M)
 function formatVolume(volume: number | undefined): string {
@@ -641,7 +642,7 @@ export default function StockDetailView({
                           {analysis_summary.limitations.map((lim, i) => (
                             <li key={i} className="text-xs text-muted-foreground flex items-start gap-2">
                               <span className="text-price-up">•</span>
-                              {lim}
+                              <AIAnalysisText content={lim} inline />
                             </li>
                           ))}
                         </ul>
@@ -709,9 +710,9 @@ export default function StockDetailView({
                           )}
                         </div>
                         {news.prediction?.reasoning && (
-                          <p className="mt-2 text-[11px] text-muted-foreground border-l-2 border-primary/30 pl-3 leading-relaxed">
-                            {news.prediction.reasoning}
-                          </p>
+                          <div className="mt-2 text-[11px] text-muted-foreground border-l-2 border-primary/30 pl-3 leading-relaxed">
+                            <AIAnalysisText content={news.prediction.reasoning} />
+                          </div>
                         )}
                       </motion.div>
                     ))}
