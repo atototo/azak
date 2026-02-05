@@ -8,6 +8,7 @@ import type { NextRequest } from "next/server";
 const PUBLIC_PATHS = [
   "/",           // 대시보드
   "/stocks",     // 종목 목록
+  "/evaluations", // 모델 평가 리더보드
 ];
 
 /**
@@ -16,6 +17,7 @@ const PUBLIC_PATHS = [
  */
 const PUBLIC_PATH_PREFIXES = [
   "/stocks/",    // 종목 상세 페이지
+  "/evaluations/", // 종목별 평가 상세
 ];
 
 /**

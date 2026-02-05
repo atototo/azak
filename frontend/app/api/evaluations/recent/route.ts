@@ -8,7 +8,7 @@ export async function GET(request: Request) {
     const limit = searchParams.get("limit") || "20";
 
     const response = await fetch(
-      `${API_BASE}/evaluations/recent?limit=${limit}`,
+      `${API_BASE}/api/evaluations/recent?limit=${limit}`,
       { cache: "no-store" }
     );
 

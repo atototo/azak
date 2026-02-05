@@ -11,11 +11,14 @@ import {
   FileText,
   Calendar,
   BarChart3,
+  Lock,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useViewLimit } from "@/app/contexts/ViewLimitContext";
+import DonationModal from "@/app/components/DonationModal";
 
 interface StockEvaluation {
   id: number;
@@ -63,8 +66,30 @@ export default function StockEvaluationPage() {
   const params = useParams();
   const code = params.code as string;
 
+  const { canViewStock, recordView, openDonationModal } = useViewLimit();
+
   const [stockInfo, setStockInfo] = useState<StockInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  const [viewRecordedFor, setViewRecordedFor] = useState<string | null>(null);
+  const [isBlocked, setIsBlocked] = useState(false);
+
+  // 조회 제한 체크 및 기록
+  useEffect(() => {
+    if (!code) return;
+    if (viewRecordedFor === code) return;
+
+    // 조회 가능 여부 체크
+    if (!canViewStock(code)) {
+      setIsBlocked(true);
+      openDonationModal();
+      setViewRecordedFor(code);
+      return;
+    }
+
+    // 조회 기록
+    recordView(code);
+    setViewRecordedFor(code);
+  }, [code, canViewStock, recordView, openDonationModal, viewRecordedFor]);
 
   const fetchData = async () => {
     try {
@@ -93,6 +118,29 @@ export default function StockEvaluationPage() {
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
+    );
+  }
+
+  // 조회 제한에 걸렸을 때
+  if (isBlocked) {
+    return (
+      <>
+        <div className="terminal-card p-8 text-center">
+          <Lock className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
+          <p className="text-lg font-medium mb-2">오늘의 무료 조회 완료</p>
+          <p className="text-sm text-muted-foreground mb-4">
+            하루 3회 무료 조회를 모두 사용했습니다
+          </p>
+          <Link 
+            href="/evaluations" 
+            className="inline-flex items-center gap-1 text-primary text-sm hover:underline"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            리더보드로 돌아가기
+          </Link>
+        </div>
+        <DonationModal />
+      </>
     );
   }
 
@@ -314,6 +362,9 @@ export default function StockEvaluationPage() {
           </div>
         )}
       </motion.div>
+
+      {/* 후원 모달 */}
+      <DonationModal />
     </motion.div>
   );
 }
