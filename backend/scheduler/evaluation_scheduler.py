@@ -1,14 +1,16 @@
 """
 Automated evaluation scheduler.
 
-매일 16:00에 D-1일 Investment Report를 자동 평가합니다.
+화~토 06:00에 D+5 평가 가능한 리포트를 자동 평가합니다.
+(월~금 장 마감 후 5영업일 기준)
 """
 import logging
+import asyncio
 from datetime import datetime, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from backend.db.session import SessionLocal
-from backend.services.evaluation_service import EvaluationService
+from backend.services.model_score_service import ModelScoreService
 
 
 logger = logging.getLogger(__name__)
@@ -26,7 +28,9 @@ class EvaluationScheduler:
     """
     평가 스케줄러 (비동기).
 
-    매일 16:00에 D-1일 Investment Report를 자동 평가합니다.
+    화~토 06:00에 D+5 평가 가능한 리포트를 자동 평가합니다.
+    - 100점 만점 시스템 (목표가 30 + 방향성 30 + 논리 20 + 명확성 20)
+    - GPT-4o-mini를 LLM Judge로 사용
     """
 
     def __init__(self):
@@ -34,28 +38,21 @@ class EvaluationScheduler:
 
     def start(self):
         """스케줄러 시작."""
-        # 매일 16:00 - 자동 평가
+        # 화~토 06:00 - D+5 평가 실행
+        # 월(0), 화(1), 수(2), 목(3), 금(4), 토(5), 일(6)
+        # tue-sat = 1-5
         self.scheduler.add_job(
-            self._run_daily_evaluation,
+            self._run_daily_evaluation_async,
             trigger="cron",
-            hour=16,
+            hour=6,
             minute=0,
-            id="daily_evaluation",
-            name="일일 모델 평가"
-        )
-
-        # 매일 17:00 - 집계 배치
-        self.scheduler.add_job(
-            self._run_daily_aggregation,
-            trigger="cron",
-            hour=17,
-            minute=0,
-            id="daily_aggregation",
-            name="일일 성능 집계"
+            day_of_week="tue-sat",  # 화수목금토
+            id="daily_model_score_evaluation",
+            name="일일 모델 점수 평가 (100점)"
         )
 
         self.scheduler.start()
-        logger.info("✅ 평가 스케줄러 시작: 매일 16:00 평가, 17:00 집계")
+        logger.info("✅ 평가 스케줄러 시작: 화~토 06:00 (100점 만점 시스템)")
 
     def stop(self):
         """스케줄러 중지."""
@@ -63,157 +60,78 @@ class EvaluationScheduler:
             self.scheduler.shutdown()
             logger.info("⏹️  평가 스케줄러 중지")
 
-    def _run_daily_evaluation(self):
+    def _run_daily_evaluation_async(self):
+        """비동기 평가 실행을 위한 래퍼."""
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            loop.run_until_complete(self._run_daily_evaluation())
+        finally:
+            loop.close()
+
+    async def _run_daily_evaluation(self):
         """
         일일 평가 배치 작업.
 
-        D-1일 생성된 Investment Report를 평가합니다.
+        D+5 평가 가능한 리포트를 찾아서 평가합니다.
         """
-        logger.info("=" * 40)
-        logger.info("🔄 일일 평가 배치 작업 시작")
-        logger.info("=" * 40)
+        logger.info("=" * 50)
+        logger.info("🔄 일일 모델 점수 평가 배치 작업 시작")
+        logger.info("=" * 50)
 
         db = SessionLocal()
         try:
-            service = EvaluationService(db)
+            service = ModelScoreService(db)
 
-            # 어제 날짜
-            yesterday = datetime.now() - timedelta(days=1)
+            # 배치 평가 실행 (내부에서 D+5 조건 체크)
+            results = await service.evaluate_batch(limit=100)
 
-            # 평가 대상 조회
-            predictions = service.get_evaluable_predictions(yesterday)
+            success_count = len([r for r in results if r.get("success")])
+            error_count = len([r for r in results if not r.get("success")])
 
-            if not predictions:
-                logger.info("📊 평가 대상 없음")
-                return
-
-            success_count = 0
-            error_count = 0
-
-            for prediction in predictions:
-                try:
-                    # 평가 실행
-                    evaluation = service.evaluate_prediction(prediction)
-
-                    if evaluation:
-                        success_count += 1
-                    else:
-                        error_count += 1
-
-                except Exception as e:
-                    error_count += 1
-                    logger.error(f"❌ 평가 실패: {prediction.id}, {e}", exc_info=True)
-
-            logger.info("=" * 40)
+            logger.info("=" * 50)
             logger.info(f"✅ 일일 평가 완료: 성공 {success_count}건, 실패 {error_count}건")
-            logger.info("=" * 40)
+            logger.info("=" * 50)
+
+            return results
 
         except Exception as e:
             logger.error(f"❌ 일일 평가 배치 작업 실패: {e}", exc_info=True)
+            return []
         finally:
             safe_close_db(db)
 
-    def run_manual(self, target_date: datetime = None):
+    async def run_manual(self, limit: int = 50):
         """
         수동 실행 (테스트용).
 
         Args:
-            target_date: 평가 대상 날짜 (기본값: 어제)
+            limit: 최대 평가 건수
         """
-        if target_date is None:
-            target_date = datetime.now() - timedelta(days=1)
-
-        logger.info(f"🔧 수동 평가 실행: {target_date.date()}")
+        logger.info(f"🔧 수동 평가 실행: limit={limit}")
 
         db = SessionLocal()
         try:
-            service = EvaluationService(db)
+            service = ModelScoreService(db)
+            results = await service.evaluate_batch(limit=limit)
 
-            # 평가 대상 조회
-            predictions = service.get_evaluable_predictions(target_date)
-
-            if not predictions:
-                logger.info("📊 평가 대상 없음")
-                return
-
-            success_count = 0
-            error_count = 0
-
-            for prediction in predictions:
-                try:
-                    evaluation = service.evaluate_prediction(prediction)
-
-                    if evaluation:
-                        success_count += 1
-                    else:
-                        error_count += 1
-
-                except Exception as e:
-                    error_count += 1
-                    logger.error(f"❌ 평가 실패: {prediction.id}, {e}", exc_info=True)
+            success_count = len([r for r in results if r.get("success")])
+            error_count = len([r for r in results if not r.get("success")])
 
             logger.info(f"✅ 수동 평가 완료: 성공 {success_count}건, 실패 {error_count}건")
+            return results
 
         except Exception as e:
             logger.error(f"❌ 수동 평가 실패: {e}", exc_info=True)
+            return []
         finally:
             safe_close_db(db)
 
-    def _run_daily_aggregation(self):
-        """
-        일일 집계 배치 작업.
-
-        D-1일 평가 데이터를 집계합니다.
-        """
-        logger.info("=" * 40)
-        logger.info("🔄 일일 집계 배치 작업 시작")
-        logger.info("=" * 40)
-
-        db = SessionLocal()
+    def run_manual_sync(self, limit: int = 50):
+        """동기 방식 수동 실행 (CLI용)."""
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
         try:
-            from backend.services.aggregation_service import AggregationService
-
-            service = AggregationService(db)
-
-            # 어제 날짜
-            yesterday = (datetime.now() - timedelta(days=1)).date()
-
-            # 집계 실행
-            aggregated_count = service.aggregate_daily_performance(yesterday)
-
-            logger.info("=" * 40)
-            logger.info(f"✅ 일일 집계 완료: {aggregated_count}개 모델")
-            logger.info("=" * 40)
-
-        except Exception as e:
-            logger.error(f"❌ 일일 집계 배치 작업 실패: {e}", exc_info=True)
+            return loop.run_until_complete(self.run_manual(limit))
         finally:
-            safe_close_db(db)
-
-    def run_manual_aggregation(self, target_date: datetime = None):
-        """
-        수동 집계 실행 (테스트용).
-
-        Args:
-            target_date: 집계 대상 날짜 (기본값: 어제)
-        """
-        if target_date is None:
-            target_date = (datetime.now() - timedelta(days=1)).date()
-        elif isinstance(target_date, datetime):
-            target_date = target_date.date()
-
-        logger.info(f"🔧 수동 집계 실행: {target_date}")
-
-        db = SessionLocal()
-        try:
-            from backend.services.aggregation_service import AggregationService
-
-            service = AggregationService(db)
-            aggregated_count = service.aggregate_daily_performance(target_date)
-
-            logger.info(f"✅ 수동 집계 완료: {aggregated_count}개 모델")
-
-        except Exception as e:
-            logger.error(f"❌ 수동 집계 실패: {e}", exc_info=True)
-        finally:
-            safe_close_db(db)
+            loop.close()

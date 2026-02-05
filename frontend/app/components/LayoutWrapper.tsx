@@ -20,7 +20,9 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const isPublicPage =
     pathname === "/" ||
     pathname === "/stocks" ||
-    pathname.startsWith("/stocks/");
+    pathname.startsWith("/stocks/") ||
+    pathname === "/evaluations" ||
+    pathname.startsWith("/evaluations/");
 
   const shouldShowSidebar = !isLoginPage && !isPreviewPage && (isAuthenticated || isPublicPage);
 

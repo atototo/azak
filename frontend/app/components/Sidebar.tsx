@@ -18,7 +18,8 @@ import {
     FlaskConical,
     LogOut,
     Menu,
-    X
+    X,
+    Trophy
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export default function Sidebar({ className }: SidebarProps) {
     const navigation = [
         { name: "대시보드", href: "/", icon: LayoutDashboard, roles: ["user", "admin"] },
         { name: "종목 분석", href: "/stocks", icon: TrendingUp, roles: ["user", "admin"] },
+        { name: "모델 평가", href: "/evaluations", icon: Trophy, roles: ["user", "admin"] },
         { name: "예측 이력", href: "/predictions", icon: History, roles: ["admin"] },
         { name: "모델 관리", href: "/models", icon: Bot, roles: ["admin"] },
         { name: "A/B 설정", href: "/ab-config", icon: FlaskConical, roles: ["admin"] },
