@@ -18,6 +18,7 @@ import {
   Label,
   Customized,
 } from "recharts";
+import AIAnalysisText from "./ui/AIAnalysisText";
 
 interface PriceData {
   date: string;
@@ -978,7 +979,9 @@ export default function StockChart({ stockCode }: StockChartProps) {
             {selectedReport.overall_summary && (
               <div className="p-2 bg-background border-l-2" style={{ borderLeftColor: getModelColor(selectedReport.model_id) }}>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">종합 의견</p>
-                <p className="text-xs text-foreground">{selectedReport.overall_summary}</p>
+                <div className="text-xs text-foreground">
+                  <AIAnalysisText content={selectedReport.overall_summary} />
+                </div>
               </div>
             )}
 
@@ -986,7 +989,9 @@ export default function StockChart({ stockCode }: StockChartProps) {
             {selectedReport.recommendation && (
               <div className="p-2 bg-background border-l-2 border-primary">
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">최종 추천</p>
-                <p className="text-xs text-primary font-bold">{selectedReport.recommendation}</p>
+                <div className="text-xs text-primary font-bold">
+                  <AIAnalysisText content={selectedReport.recommendation} />
+                </div>
               </div>
             )}
 
@@ -995,7 +1000,9 @@ export default function StockChart({ stockCode }: StockChartProps) {
               {selectedReport.short_term_scenario && (
                 <div className="p-2 bg-background border border-signal-sell/30">
                   <p className="text-[10px] font-bold text-signal-sell mb-1">단기 1W</p>
-                  <p className="text-[10px] text-muted-foreground line-clamp-2">{selectedReport.short_term_scenario}</p>
+                  <div className="text-[10px] text-muted-foreground line-clamp-2">
+                    <AIAnalysisText content={selectedReport.short_term_scenario} />
+                  </div>
                   {selectedReport.short_term_target_price && (
                     <p className="text-xs text-signal-sell mt-1 font-mono font-bold">
                       → {selectedReport.short_term_target_price.toLocaleString()}원
@@ -1007,7 +1014,9 @@ export default function StockChart({ stockCode }: StockChartProps) {
               {selectedReport.medium_term_scenario && (
                 <div className="p-2 bg-background border border-model-b/30">
                   <p className="text-[10px] font-bold text-model-b mb-1">중기 1M</p>
-                  <p className="text-[10px] text-muted-foreground line-clamp-2">{selectedReport.medium_term_scenario}</p>
+                  <div className="text-[10px] text-muted-foreground line-clamp-2">
+                    <AIAnalysisText content={selectedReport.medium_term_scenario} />
+                  </div>
                   {selectedReport.medium_term_target_price && (
                     <p className="text-xs text-model-b mt-1 font-mono font-bold">
                       → {selectedReport.medium_term_target_price.toLocaleString()}원
@@ -1019,7 +1028,9 @@ export default function StockChart({ stockCode }: StockChartProps) {
               {selectedReport.long_term_scenario && (
                 <div className="p-2 bg-background border border-signal-buy/30">
                   <p className="text-[10px] font-bold text-signal-buy mb-1">장기 3M+</p>
-                  <p className="text-[10px] text-muted-foreground line-clamp-2">{selectedReport.long_term_scenario}</p>
+                  <div className="text-[10px] text-muted-foreground line-clamp-2">
+                    <AIAnalysisText content={selectedReport.long_term_scenario} />
+                  </div>
                   {selectedReport.long_term_target_price && (
                     <p className="text-xs text-signal-buy mt-1 font-mono font-bold">
                       → {selectedReport.long_term_target_price.toLocaleString()}원
@@ -1038,7 +1049,7 @@ export default function StockChart({ stockCode }: StockChartProps) {
                     {selectedReport.risk_factors.slice(0, 3).map((risk, idx) => (
                       <li key={idx} className="text-[10px] text-muted-foreground flex items-start">
                         <span className="mr-1 text-signal-sell">•</span>
-                        <span>{risk}</span>
+                        <AIAnalysisText content={risk} inline />
                       </li>
                     ))}
                   </ul>
@@ -1052,7 +1063,7 @@ export default function StockChart({ stockCode }: StockChartProps) {
                     {selectedReport.opportunity_factors.slice(0, 3).map((opp, idx) => (
                       <li key={idx} className="text-[10px] text-muted-foreground flex items-start">
                         <span className="mr-1 text-signal-buy">•</span>
-                        <span>{opp}</span>
+                        <AIAnalysisText content={opp} inline />
                       </li>
                     ))}
                   </ul>

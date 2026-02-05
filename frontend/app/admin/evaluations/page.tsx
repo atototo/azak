@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import AIAnalysisText from "@/app/components/ui/AIAnalysisText";
 
 interface Evaluation {
   id: number;
@@ -429,7 +430,9 @@ export default function EvaluationsPage() {
                 {selectedEval.overall_summary && (
                   <div className="p-3 bg-model-a/5 border border-model-a/30">
                     <p className="text-[10px] font-bold text-model-a uppercase mb-2">종합 의견</p>
-                    <p className="text-sm text-foreground whitespace-pre-wrap">{selectedEval.overall_summary}</p>
+                    <div className="text-sm text-foreground">
+                      <AIAnalysisText content={selectedEval.overall_summary} />
+                    </div>
                   </div>
                 )}
 
