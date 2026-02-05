@@ -127,3 +127,8 @@ scripts/add_*.py
 # Temp files
 issue_*.md
 
+
+# Design mockups & screenshots
+docs/mockups/
+docs/screenshots/
+
