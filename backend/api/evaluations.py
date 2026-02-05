@@ -552,6 +552,176 @@ async def get_model_detail(
         db.close()
 
 
+# ==================== NEW: Report Scores API (100점 만점) ====================
+
+@router.get("/evaluations/model-scores")
+async def get_model_scores():
+    """모델별 평균 점수 (100점 만점 시스템)."""
+    from sqlalchemy import text
+    
+    db = SessionLocal()
+    try:
+        result = db.execute(text("""
+            SELECT 
+                m.name as model_name,
+                COUNT(*) as count,
+                ROUND(AVG(rs.total_score)::numeric, 1) as avg_total,
+                ROUND(AVG(rs.target_accuracy_score)::numeric, 1) as avg_target_accuracy,
+                ROUND(AVG(rs.direction_score)::numeric, 1) as avg_direction,
+                ROUND(AVG(rs.reasoning_score)::numeric, 1) as avg_reasoning,
+                ROUND(AVG(rs.clarity_score)::numeric, 1) as avg_clarity
+            FROM report_scores rs
+            JOIN models m ON rs.model_id = m.id
+            GROUP BY m.id, m.name
+            ORDER BY AVG(rs.total_score) DESC
+        """))
+        
+        scores = []
+        for row in result.fetchall():
+            scores.append({
+                "model_name": row[0],
+                "count": row[1],
+                "avg_total": float(row[2]) if row[2] else 0,
+                "avg_target_accuracy": float(row[3]) if row[3] else 0,
+                "avg_direction": float(row[4]) if row[4] else 0,
+                "avg_reasoning": float(row[5]) if row[5] else 0,
+                "avg_clarity": float(row[6]) if row[6] else 0,
+            })
+        
+        return scores
+        
+    except Exception as e:
+        logger.error(f"모델 점수 조회 실패: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        db.close()
+
+
+@router.get("/evaluations/recent")
+async def get_recent_evaluations(
+    limit: int = Query(20, ge=1, le=100)
+):
+    """최근 평가 목록 (100점 만점 시스템)."""
+    from sqlalchemy import text
+    
+    db = SessionLocal()
+    try:
+        result = db.execute(text("""
+            SELECT 
+                rs.id,
+                rs.report_id,
+                rs.stock_code,
+                s.name as stock_name,
+                m.name as model_name,
+                rs.total_score,
+                rs.target_accuracy_score,
+                rs.direction_score,
+                rs.reasoning_score,
+                rs.clarity_score,
+                rs.eval_base_date
+            FROM report_scores rs
+            JOIN models m ON rs.model_id = m.id
+            JOIN stocks s ON rs.stock_code = s.code
+            ORDER BY rs.eval_base_date DESC
+            LIMIT :limit
+        """), {"limit": limit})
+        
+        evaluations = []
+        for row in result.fetchall():
+            evaluations.append({
+                "id": row[0],
+                "report_id": row[1],
+                "stock_code": row[2],
+                "stock_name": row[3],
+                "model_name": row[4],
+                "total_score": row[5],
+                "target_accuracy_score": row[6],
+                "direction_score": row[7],
+                "reasoning_score": row[8],
+                "clarity_score": row[9],
+                "eval_base_date": row[10].isoformat() if row[10] else None,
+            })
+        
+        return evaluations
+        
+    except Exception as e:
+        logger.error(f"최근 평가 조회 실패: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        db.close()
+
+
+@router.get("/evaluations/stocks/{stock_code}")
+async def get_stock_evaluations(stock_code: str):
+    """종목별 평가 히스토리 (100점 만점 시스템)."""
+    from sqlalchemy import text
+    
+    db = SessionLocal()
+    try:
+        # 종목 정보
+        stock_result = db.execute(text("""
+            SELECT code, name FROM stocks WHERE code = :code
+        """), {"code": stock_code})
+        stock_row = stock_result.fetchone()
+        
+        if not stock_row:
+            raise HTTPException(status_code=404, detail=f"종목을 찾을 수 없음: {stock_code}")
+        
+        # 평가 목록
+        result = db.execute(text("""
+            SELECT 
+                rs.id,
+                rs.report_id,
+                m.name as model_name,
+                rs.total_score,
+                rs.target_accuracy_score,
+                rs.direction_score,
+                rs.reasoning_score,
+                rs.clarity_score,
+                rs.base_price,
+                rs.target_price,
+                rs.actual_price,
+                rs.eval_base_date,
+                rs.eval_target_date
+            FROM report_scores rs
+            JOIN models m ON rs.model_id = m.id
+            WHERE rs.stock_code = :code
+            ORDER BY rs.eval_base_date DESC
+        """), {"code": stock_code})
+        
+        evaluations = []
+        for row in result.fetchall():
+            evaluations.append({
+                "id": row[0],
+                "report_id": row[1],
+                "model_name": row[2],
+                "total_score": row[3],
+                "target_accuracy_score": row[4],
+                "direction_score": row[5],
+                "reasoning_score": row[6],
+                "clarity_score": row[7],
+                "base_price": row[8],
+                "target_price": row[9],
+                "actual_price": row[10],
+                "eval_base_date": row[11].isoformat() if row[11] else None,
+                "eval_target_date": row[12].isoformat() if row[12] else None,
+            })
+        
+        return {
+            "code": stock_row[0],
+            "name": stock_row[1],
+            "evaluations": evaluations
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"종목 평가 조회 실패: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        db.close()
+
+
 @router.get("/evaluations/model/{model_id}/stocks")
 async def get_model_stock_performance(
     model_id: int,
