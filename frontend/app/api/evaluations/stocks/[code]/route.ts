@@ -4,13 +4,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export async function GET(
   request: Request,
-  { params }: { params: { code: string } }
+  { params }: { params: Promise<{ code: string }> }
 ) {
   try {
-    const code = params.code;
+    const { code } = await params;
 
     const response = await fetch(
-      `${API_BASE}/evaluations/stocks/${code}`,
+      `${API_BASE}/api/evaluations/stocks/${code}`,
       { cache: "no-store" }
     );
 

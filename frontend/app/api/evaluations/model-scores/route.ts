@@ -4,7 +4,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export async function GET() {
   try {
-    const response = await fetch(`${API_BASE}/evaluations/model-scores`, {
+    const response = await fetch(`${API_BASE}/api/evaluations/model-scores`, {
       cache: "no-store",
     });
 
