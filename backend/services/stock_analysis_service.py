@@ -332,22 +332,38 @@ async def generate_unified_stock_report(
             if result.get("success"):
                 summary = result["summary"]
 
-                # 기존 리포트 삭제 또는 업데이트 (모델별)
+                # 기존 리포트 조회 (모델별)
                 existing = db.query(StockAnalysisSummary).filter(
                     StockAnalysisSummary.stock_code == stock_code,
                     StockAnalysisSummary.model_id == summary.model_id
                 ).first()
 
                 if existing:
-                    # 기존 리포트 삭제
-                    db.delete(existing)
-                    db.flush()
-
-                db.add(summary)
-                db.commit()
-                db.refresh(summary)
-                created_summaries.append(summary)
-                logger.info(f"  💾 {result['model'].name} report saved to DB")
+                    # 기존 레코드 업데이트 (ID 유지) - report_scores 연결 보존
+                    update_fields = [
+                        'overall_summary', 'short_term_scenario', 'medium_term_scenario',
+                        'long_term_scenario', 'risk_factors', 'opportunity_factors',
+                        'recommendation', 'total_predictions', 'up_count', 'down_count',
+                        'hold_count', 'avg_confidence', 'custom_data',
+                        'short_term_target_price', 'short_term_support_price',
+                        'medium_term_target_price', 'medium_term_support_price',
+                        'long_term_target_price', 'base_price', 'based_on_prediction_count',
+                        'data_sources_used', 'limitations', 'confidence_level',
+                        'data_completeness_score'
+                    ]
+                    for field in update_fields:
+                        setattr(existing, field, getattr(summary, field))
+                    existing.last_updated = datetime.now()
+                    db.commit()
+                    db.refresh(existing)
+                    created_summaries.append(existing)
+                    logger.info(f"  💾 {result['model'].name} report updated (id={existing.id})")
+                else:
+                    db.add(summary)
+                    db.commit()
+                    db.refresh(summary)
+                    created_summaries.append(summary)
+                    logger.info(f"  💾 {result['model'].name} report created (id={summary.id})")
             else:
                 failed_models.append(result.get("model").name)
                 logger.error(f"  ❌ {result.get('model').name} failed: {result.get('error')}")
