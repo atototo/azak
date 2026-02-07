@@ -144,6 +144,7 @@ async def health_check():
 from fastapi import BackgroundTasks
 from pydantic import BaseModel
 from typing import List, Optional
+from datetime import date
 
 
 class GenerateReportRequest(BaseModel):
@@ -151,6 +152,7 @@ class GenerateReportRequest(BaseModel):
     stock_code: str
     stock_name: str
     force_update: bool = True
+    report_date: Optional[date] = None  # 수동 백필용 (None이면 현재 시간)
 
 
 class GeneratePredictionsRequest(BaseModel):
@@ -160,20 +162,22 @@ class GeneratePredictionsRequest(BaseModel):
     days: int = 7
 
 
-async def _generate_report_background_task(stock_code: str, stock_name: str, force_update: bool = True):
+async def _generate_report_background_task(stock_code: str, stock_name: str, force_update: bool = True, report_date: date = None):
     """백그라운드 리포트 생성 태스크"""
     from backend.db.session import SessionLocal
     from backend.services.stock_analysis_service import generate_unified_stock_report
 
     db = SessionLocal()
     try:
-        logger.info(f"🔄 [{stock_code}] {stock_name} 통합 리포트 백그라운드 생성 시작")
+        date_str = f" (날짜: {report_date})" if report_date else ""
+        logger.info(f"🔄 [{stock_code}] {stock_name} 통합 리포트 백그라운드 생성 시작{date_str}")
 
         # 통합 리포트 생성 (DB + Prediction 자동 통합)
         reports = await generate_unified_stock_report(
             stock_code,
             db,
-            force_update=force_update
+            force_update=force_update,
+            report_date=report_date
         )
 
         if reports:
@@ -202,20 +206,23 @@ async def internal_generate_report(
     Returns:
         작업 시작 확인
     """
-    logger.info(f"📝 내부 API: 리포트 생성 요청 - {request.stock_name} ({request.stock_code})")
+    date_str = f" (날짜: {request.report_date})" if request.report_date else ""
+    logger.info(f"📝 내부 API: 리포트 생성 요청 - {request.stock_name} ({request.stock_code}){date_str}")
 
     # 백그라운드 작업 추가
     background_tasks.add_task(
         _generate_report_background_task,
         request.stock_code,
         request.stock_name,
-        request.force_update
+        request.force_update,
+        request.report_date
     )
 
     return {
         "success": True,
         "message": f"{request.stock_name} 리포트 생성 작업 시작",
         "stock_code": request.stock_code,
+        "report_date": str(request.report_date) if request.report_date else None,
     }
 
 

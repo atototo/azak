@@ -138,7 +138,8 @@ async def trigger_initial_analysis(stock_code: str, db: Session):
 async def generate_unified_stock_report(
     stock_code: str,
     db: Session,
-    force_update: bool = False
+    force_update: bool = False,
+    report_date: "date" = None
 ) -> List[StockAnalysisSummary]:
     """
     통합 종목 리포트 생성 - DB + Prediction 통합, 전체 모델 지원
@@ -158,6 +159,7 @@ async def generate_unified_stock_report(
         stock_code: 종목코드
         db: DB 세션
         force_update: 강제 업데이트 (기본값: False)
+        report_date: 리포트 날짜 (수동 백필용, None이면 현재 시간)
 
     Returns:
         생성된 StockAnalysisSummary 리스트 (각 모델별 1개씩)
@@ -332,22 +334,16 @@ async def generate_unified_stock_report(
             if result.get("success"):
                 summary = result["summary"]
 
-                # 기존 리포트 삭제 또는 업데이트 (모델별)
-                existing = db.query(StockAnalysisSummary).filter(
-                    StockAnalysisSummary.stock_code == stock_code,
-                    StockAnalysisSummary.model_id == summary.model_id
-                ).first()
+                # report_date가 지정되면 해당 날짜로, 아니면 현재 시간
+                target_datetime = datetime.combine(report_date, datetime.now().time()) if report_date else datetime.now()
 
-                if existing:
-                    # 기존 리포트 삭제
-                    db.delete(existing)
-                    db.flush()
-
+                # 항상 새 레코드 생성 (히스토리 보존)
+                summary.last_updated = target_datetime
                 db.add(summary)
                 db.commit()
                 db.refresh(summary)
                 created_summaries.append(summary)
-                logger.info(f"  💾 {result['model'].name} report saved to DB")
+                logger.info(f"  💾 {result['model'].name} report saved (id={summary.id}, date={target_datetime.date()})")
             else:
                 failed_models.append(result.get("model").name)
                 logger.error(f"  ❌ {result.get('model').name} failed: {result.get('error')}")
