@@ -83,17 +83,14 @@ class EvaluationScheduler:
         try:
             service = ModelScoreService(db)
 
-            # 배치 평가 실행 (내부에서 D+5 조건 체크)
-            results = await service.evaluate_batch(limit=100)
-
-            success_count = len([r for r in results if r.get("success")])
-            error_count = len([r for r in results if not r.get("success")])
+            # 배치 평가 실행 (내부에서 D+5 조건 체크 + 저장)
+            success_count, error_count = await service.evaluate_batch(limit=100)
 
             logger.info("=" * 50)
             logger.info(f"✅ 일일 평가 완료: 성공 {success_count}건, 실패 {error_count}건")
             logger.info("=" * 50)
 
-            return results
+            return (success_count, error_count)
 
         except Exception as e:
             logger.error(f"❌ 일일 평가 배치 작업 실패: {e}", exc_info=True)
@@ -113,17 +110,14 @@ class EvaluationScheduler:
         db = SessionLocal()
         try:
             service = ModelScoreService(db)
-            results = await service.evaluate_batch(limit=limit)
-
-            success_count = len([r for r in results if r.get("success")])
-            error_count = len([r for r in results if not r.get("success")])
+            success_count, error_count = await service.evaluate_batch(limit=limit)
 
             logger.info(f"✅ 수동 평가 완료: 성공 {success_count}건, 실패 {error_count}건")
-            return results
+            return (success_count, error_count)
 
         except Exception as e:
             logger.error(f"❌ 수동 평가 실패: {e}", exc_info=True)
-            return []
+            return (0, 0)
         finally:
             safe_close_db(db)
 
