@@ -286,8 +286,8 @@ async def internal_run_evaluation(
     def _run_evaluation_task():
         global evaluation_scheduler
         if evaluation_scheduler:
-            results = evaluation_scheduler.run_manual_sync(limit=request.limit)
-            logger.info(f"✅ 평가 수동 실행 완료: {len(results)}건 처리")
+            success_count, error_count = evaluation_scheduler.run_manual_sync(limit=request.limit)
+            logger.info(f"✅ 평가 수동 실행 완료: 성공 {success_count}건, 실패 {error_count}건")
         else:
             logger.error("❌ 평가 스케줄러가 초기화되지 않음")
 
