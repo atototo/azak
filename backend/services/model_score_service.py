@@ -16,7 +16,7 @@ Model Score Service - 100점 만점 통합 평가 시스템
 
 import json
 import logging
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -355,7 +355,7 @@ class ModelScoreService:
         self,
         model_id: int = None,
         limit: int = 100
-    ) -> List[Dict[str, Any]]:
+    ) -> Tuple[int, int]:
         """
         배치 평가 (여러 리포트)
         
@@ -364,7 +364,7 @@ class ModelScoreService:
             limit: 최대 평가 건수
         
         Returns:
-            평가 결과 리스트
+            (성공 건수, 실패 건수) 튜플
         """
         # 평가 대상 리포트 조회
         query = """
@@ -389,16 +389,20 @@ class ModelScoreService:
         
         logger.info(f"평가 대상: {len(report_ids)}개 리포트")
         
-        results = []
+        success_count = 0
+        error_count = 0
+        
         for i, report_id in enumerate(report_ids):
             try:
                 eval_result = await self.evaluate_report(report_id=report_id)
-                results.append(eval_result)
-                logger.info(f"[{i+1}/{len(report_ids)}] {eval_result['stock_name']}: {eval_result['total_score']}점")
+                await self.save_evaluation(eval_result)
+                success_count += 1
+                logger.info(f"[{i+1}/{len(report_ids)}] {eval_result['stock_name']}: {eval_result['total_score']}점 ✅")
             except Exception as e:
+                error_count += 1
                 logger.error(f"평가 실패 (report_id={report_id}): {e}")
         
-        return results
+        return (success_count, error_count)
     
     async def save_evaluation(self, eval_result: Dict[str, Any]) -> int:
         """
